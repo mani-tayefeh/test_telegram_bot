@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}دیده نشده‌ها | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<h1 class="page-title">🕵️ دیده نشده‌ها</h1>
+<p class="page-sub">فیش‌های واریزی که هنوز تایید یا رد نشده‌اند — قدیمی‌ترین‌ها بالا هستند.</p>
+
+{% if deposits %}
+<div class="deposits-grid">
+    {% for d in deposits %}
+    {% set amount_fmt = "{:,}".format(d.amount) %}
+    <div class="deposit-card">
+        <img src="{{ url_for('media', file_id=d.file_id) }}" alt="فیش واریزی" class="deposit-image">
+        <div class="deposit-info">
+            <div class="deposit-row"><span>آیدی کاربر:</span> <strong dir="ltr">{{ d.user_id }}</strong></div>
+            <div class="deposit-row"><span>مبلغ اعلامی:</span> <strong>{{ amount_fmt }} تومان</strong></div>
+            <div class="deposit-row"><span>زمان ارسال:</span> <strong dir="ltr">{{ d.created_at }}</strong></div>
+        </div>
+        <div class="deposit-actions">
+            <form method="POST" action="{{ url_for('approve_pending', deposit_id=d.id) }}"
+                  onsubmit="return confirm('موجودی کاربر به اندازه {{ amount_fmt }} تومان افزایش پیدا کنه؟');">
+                <button type="submit" class="btn btn-primary">✅ تایید و افزایش موجودی</button>
+            </form>
+            <form method="POST" action="{{ url_for('reject_pending', deposit_id=d.id) }}"
+                  onsubmit="return confirm('این فیش رد بشه؟');">
+                <button type="submit" class="btn btn-danger">❌ رد کردن</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="empty-note">🎉 در حال حاضر همه‌چیز بررسی شده — هیچ فیش در انتظاری وجود ندارد.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}ورود | پنل ادمین ZeroTrace{% endblock %}
+{% block content_standalone %}
+<div class="login-page">
+    <form class="login-card" method="POST">
+        <div class="login-brand">⚡️ ZeroTrace</div>
+        <h1>ورود به پنل ادمین</h1>
+        <p class="login-sub">برای مدیریت کاربران و بررسی فیش‌های واریزی، رمز عبور را وارد کنید.</p>
+        <input type="password" name="password" placeholder="رمز عبور" autofocus required>
+        <button type="submit">ورود</button>
+    </form>
+</div>
+{% endblock %}

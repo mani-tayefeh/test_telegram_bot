@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}اعضا | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<h1 class="page-title">اعضا</h1>
+<p class="page-sub">جستجو بر اساس آیدی عددی کاربر</p>
+
+<form class="search-bar" method="GET">
+    <input type="text" name="q" placeholder="آیدی عددی کاربر را وارد کنید..." value="{{ query }}">
+    <button type="submit">جستجو</button>
+</form>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>آیدی عددی</th>
+                <th>موجودی (تومان)</th>
+                <th>سرویس‌های فعال</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in members %}
+            <tr>
+                <td dir="ltr">{{ m.id }}</td>
+                <td>{{ "{:,}".format(m.balance) }}</td>
+                <td>{{ m.services_count }} عدد</td>
+                <td><a class="btn btn-small" href="{{ url_for('member_detail', user_id=m.id) }}">مدیریت</a></td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" class="empty-row">
+                    {% if query %}هیچ کاربری با این آیدی یافت نشد.{% else %}هنوز کاربری ثبت نشده است.{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

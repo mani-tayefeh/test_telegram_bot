@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}پنل ادمین ZeroTrace{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {% if session.get('logged_in') %}
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-icon">⚡️</span>
+                <span class="brand-name">ZeroTrace<br>پنل ادمین</span>
+            </div>
+            <nav class="nav">
+                <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    🏠 داشبورد
+                </a>
+                <a href="{{ url_for('members_list') }}" class="nav-link {% if request.endpoint in ['members_list', 'member_detail'] %}active{% endif %}">
+                    👥 اعضا
+                </a>
+                <a href="{{ url_for('pending_list') }}" class="nav-link {% if request.endpoint == 'pending_list' %}active{% endif %}">
+                    🕵️ دیده نشده‌ها
+                    {% if nav_pending_count > 0 %}
+                        <span class="badge">{{ nav_pending_count }}</span>
+                    {% endif %}
+                </a>
+            </nav>
+            <a href="{{ url_for('logout') }}" class="logout-link">🚪 خروج</a>
+        </aside>
+
+        <main class="content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-wrap">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% else %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-wrap flash-wrap-standalone">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content_standalone %}{% endblock %}
+    {% endif %}
+</body>
+</html>

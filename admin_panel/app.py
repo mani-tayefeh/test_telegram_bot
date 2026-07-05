@@ -1,0 +1,392 @@
+import os
+import json
+from functools import wraps
+from datetime import datetime
+
+import requests
+from flask import (
+    Flask, render_template, request, redirect,
+    url_for, session, flash, Response, abort
+)
+
+# ============================ تنظیمات ============================
+# توکن باید دقیقاً همان توکن ربات تلگرام باشد (bot.py) تا پیام‌های تایید/رد
+# برای کاربر ارسال شوند و عکس فیش‌ها قابل نمایش باشند.
+# پیشنهاد می‌شود در استفاده‌ی واقعی/سرور، این مقادیر را به‌جای هاردکد،
+# از متغیرهای محیطی (Environment Variables) بخوانید.
+TOKEN = os.environ.get('ZEROTRACE_BOT_TOKEN', '8809838645:AAF-Z8l271aFwVoXiFr2a-IPgFbCAOZati8')
+ADMIN_PASSWORD = os.environ.get('ZEROTRACE_ADMIN_PASSWORD', '2233')
+SECRET_KEY = os.environ.get('ZEROTRACE_SECRET_KEY', 'zerotrace-panel-secret-key-change-me')
+
+# باید دقیقاً همان پوشه‌ی دیتای ربات باشد. پیش‌فرض: پوشه‌ی "data" کنار پوشه‌ی project
+# (هم‌سطح با telegram_bot و admin_panel) — بر اساس محل خودِ فایل app.py محاسبه می‌شود،
+# نه محل اجرای دستور، پس فرقی نمی‌کند از کجا اجراش کنی.
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.environ.get('ZEROTRACE_DATA_DIR') or os.path.join(_PROJECT_ROOT, 'data')
+USER_DATA_FILE = os.path.join(DATA_DIR, 'user_data.txt')
+PENDING_DEPOSITS_FILE = os.path.join(DATA_DIR, 'pending_deposits.json')
+
+app = Flask(__name__)
+app.secret_key = SECRET_KEY
+
+
+# ============================ توابع داده (سازگار با bot.py) ============================
+def ensure_data_dir():
+    os.makedirs(DATA_DIR, exist_ok=True)
+
+
+def load_user_data():
+    user_data = {}
+    if os.path.exists(USER_DATA_FILE):
+        with open(USER_DATA_FILE, "r", encoding="utf-8") as file:
+            for line in file:
+                line = line.strip()
+                if not line:
+                    continue
+                uid, uinfo = line.split(":", 1)
+                parsed = None
+                try:
+                    parsed = json.loads(uinfo)
+                except json.JSONDecodeError:
+                    parsed = None
+
+                if isinstance(parsed, dict):
+                    user_data[uid] = parsed
+                else:
+                    try:
+                        balance_value = int(parsed) if parsed is not None else int(uinfo)
+                    except (ValueError, TypeError):
+                        balance_value = 0
+                    user_data[uid] = {"balance": balance_value, "services": []}
+    return user_data
+
+
+def save_user_data(user_data):
+    ensure_data_dir()
+    with open(USER_DATA_FILE, "w", encoding="utf-8") as file:
+        for uid, uinfo in user_data.items():
+            file.write(f"{uid}:{json.dumps(uinfo, ensure_ascii=False)}\n")
+
+
+def ensure_user(user_data, user_id):
+    if user_id not in user_data:
+        user_data[user_id] = {"balance": 0, "services": []}
+    else:
+        user_data[user_id].setdefault("balance", 0)
+        user_data[user_id].setdefault("services", [])
+    return user_data[user_id]
+
+
+def load_pending_deposits():
+    ensure_data_dir()
+    if os.path.exists(PENDING_DEPOSITS_FILE):
+        try:
+            with open(PENDING_DEPOSITS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except (json.JSONDecodeError, ValueError):
+            return []
+    return []
+
+
+def save_pending_deposits(deposits):
+    ensure_data_dir()
+    with open(PENDING_DEPOSITS_FILE, "w", encoding="utf-8") as f:
+        json.dump(deposits, f, ensure_ascii=False, indent=2)
+
+
+def send_telegram_message(chat_id, text):
+    """اطلاع‌رسانی به کاربر در تلگرام (همان کاری که ربات موقع تایید در چت انجام می‌داد)."""
+    try:
+        requests.post(
+            f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+            data={"chat_id": chat_id, "text": text},
+            timeout=10
+        )
+    except requests.RequestException:
+        pass
+
+
+# ============================ ورود / خروج ============================
+def login_required(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        if not session.get('logged_in'):
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return wrapper
+
+
+@app.context_processor
+def inject_globals():
+    pending_count = 0
+    if session.get('logged_in'):
+        deposits = load_pending_deposits()
+        pending_count = len([d for d in deposits if d.get('status') == 'pending'])
+    return {'nav_pending_count': pending_count}
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        password = request.form.get('password', '')
+        if password == ADMIN_PASSWORD:
+            session['logged_in'] = True
+            return redirect(url_for('dashboard'))
+        flash('رمز عبور اشتباه است.', 'error')
+    return render_template('login.html')
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
+# ============================ داشبورد ============================
+@app.route('/')
+@login_required
+def dashboard():
+    user_data = load_user_data()
+    deposits = load_pending_deposits()
+    pending_count = len([d for d in deposits if d.get('status') == 'pending'])
+    total_balance = sum(int(v.get('balance', 0)) for v in user_data.values())
+    total_services = sum(len(v.get('services', [])) for v in user_data.values())
+
+    return render_template(
+        'dashboard.html',
+        users_count=len(user_data),
+        pending_count=pending_count,
+        total_balance=total_balance,
+        total_services=total_services,
+    )
+
+
+# ============================ اعضا ============================
+@app.route('/members')
+@login_required
+def members_list():
+    query = request.args.get('q', '').strip()
+    user_data = load_user_data()
+
+    items = []
+    for uid, info in user_data.items():
+        if query and query not in uid:
+            continue
+        items.append({
+            'id': uid,
+            'balance': int(info.get('balance', 0)),
+            'services_count': len(info.get('services', [])),
+        })
+
+    items.sort(key=lambda x: x['balance'], reverse=True)
+    return render_template('members.html', members=items, query=query)
+
+
+@app.route('/members/<user_id>')
+@login_required
+def member_detail(user_id):
+    user_data = load_user_data()
+    if user_id not in user_data:
+        abort(404)
+    info = user_data[user_id]
+    return render_template('member_detail.html', user_id=user_id, info=info)
+
+
+@app.route('/members/<user_id>/increase', methods=['POST'])
+@login_required
+def increase_balance(user_id):
+    user_data = load_user_data()
+    if user_id not in user_data:
+        abort(404)
+
+    try:
+        amount = int(request.form.get('amount', '').strip())
+        if amount <= 0:
+            raise ValueError
+    except (ValueError, AttributeError):
+        flash('مبلغ نامعتبر است.', 'error')
+        return redirect(url_for('member_detail', user_id=user_id))
+
+    info = user_data[user_id]
+    new_balance = int(info.get('balance', 0)) + amount
+    info['balance'] = new_balance
+    user_data[user_id] = info
+    save_user_data(user_data)
+
+    send_telegram_message(
+        user_id,
+        f"🌹اطلاعیه\n\n🎊 تراکنش کارت به کارت شما توسط ادمین تایید شد.\n"
+        f"💸 مبلغ {amount:,} تومان به حساب شما اضافه شد.\n"
+        f"💹موجودی جدید شما : {new_balance:,} تومان \n\n"
+        f"✅ اکنون می توانید از بخش خرید اشتراک اقدام به تهیه سرویس نمائید."
+    )
+    flash('موجودی با موفقیت افزایش یافت.', 'success')
+    return redirect(url_for('member_detail', user_id=user_id))
+
+
+@app.route('/members/<user_id>/withdraw', methods=['POST'])
+@login_required
+def withdraw_balance(user_id):
+    user_data = load_user_data()
+    if user_id not in user_data:
+        abort(404)
+
+    try:
+        amount = int(request.form.get('amount', '').strip())
+        if amount <= 0:
+            raise ValueError
+    except (ValueError, AttributeError):
+        flash('مبلغ نامعتبر است.', 'error')
+        return redirect(url_for('member_detail', user_id=user_id))
+
+    info = user_data[user_id]
+    balance = int(info.get('balance', 0))
+
+    if amount > balance:
+        flash('مقدار برداشت بیشتر از موجودی فعلی است.', 'error')
+        return redirect(url_for('member_detail', user_id=user_id))
+
+    new_balance = balance - amount
+    info['balance'] = new_balance
+    user_data[user_id] = info
+    save_user_data(user_data)
+
+    send_telegram_message(
+        user_id,
+        f"⚠اطلاعیه⚠\n\nکاربر گرامی🌹\n"
+        f"💸مبلغ {amount:,} تومان از حساب شما کسر گردید\n\n"
+        f"💹موجودی جدید شما {new_balance:,} تومان ."
+    )
+    flash('برداشت با موفقیت انجام شد.', 'success')
+    return redirect(url_for('member_detail', user_id=user_id))
+
+
+@app.route('/members/<user_id>/zero', methods=['POST'])
+@login_required
+def zero_balance(user_id):
+    user_data = load_user_data()
+    if user_id not in user_data:
+        abort(404)
+
+    info = user_data[user_id]
+    info['balance'] = 0
+    user_data[user_id] = info
+    save_user_data(user_data)
+
+    send_telegram_message(user_id, '⚠اطلاعیه⚠\n\n💀موجودی شما توسط ادمین صفر شد.')
+    flash('موجودی حساب صفر شد.', 'success')
+    return redirect(url_for('member_detail', user_id=user_id))
+
+
+@app.route('/members/<user_id>/remove-service/<int:index>', methods=['POST'])
+@login_required
+def remove_service(user_id, index):
+    user_data = load_user_data()
+    if user_id not in user_data:
+        abort(404)
+
+    info = user_data[user_id]
+    services = info.get('services', [])
+
+    if 0 <= index < len(services):
+        removed = services.pop(index)
+        info['services'] = services
+        user_data[user_id] = info
+        save_user_data(user_data)
+        flash(f"سرویس «{removed.get('name', 'سرویس')}» حذف شد.", 'success')
+    else:
+        flash('سرویس یافت نشد.', 'error')
+
+    return redirect(url_for('member_detail', user_id=user_id))
+
+
+# ============================ دیده‌نشده‌ها (فیش‌های در انتظار بررسی) ============================
+@app.route('/pending')
+@login_required
+def pending_list():
+    deposits = load_pending_deposits()
+    pending_only = [d for d in deposits if d.get('status') == 'pending']
+    pending_only.sort(key=lambda d: d.get('created_at', ''))
+    return render_template('pending.html', deposits=pending_only)
+
+
+@app.route('/pending/<deposit_id>/approve', methods=['POST'])
+@login_required
+def approve_pending(deposit_id):
+    deposits = load_pending_deposits()
+    target = next((d for d in deposits if d.get('id') == deposit_id), None)
+    if not target:
+        flash('این درخواست یافت نشد.', 'error')
+        return redirect(url_for('pending_list'))
+
+    user_data = load_user_data()
+    user_id = str(target['user_id'])
+    info = ensure_user(user_data, user_id)
+    amount = int(target.get('amount', 0))
+    new_balance = int(info.get('balance', 0)) + amount
+    info['balance'] = new_balance
+    user_data[user_id] = info
+    save_user_data(user_data)
+
+    target['status'] = 'approved'
+    save_pending_deposits(deposits)
+
+    send_telegram_message(
+        user_id,
+        f"🌹اطلاعیه\n\n🎊 تراکنش کارت به کارت شما توسط ادمین تایید شد.\n"
+        f"💸 مبلغ {amount:,} تومان به حساب شما اضافه شد.\n"
+        f"💹موجودی جدید شما : {new_balance:,} تومان \n\n"
+        f"✅ اکنون می توانید از بخش خرید اشتراک اقدام به تهیه سرویس نمائید."
+    )
+    flash('واریزی تایید و موجودی کاربر افزایش یافت.', 'success')
+    return redirect(url_for('pending_list'))
+
+
+@app.route('/pending/<deposit_id>/reject', methods=['POST'])
+@login_required
+def reject_pending(deposit_id):
+    deposits = load_pending_deposits()
+    target = next((d for d in deposits if d.get('id') == deposit_id), None)
+    if not target:
+        flash('این درخواست یافت نشد.', 'error')
+        return redirect(url_for('pending_list'))
+
+    target['status'] = 'rejected'
+    save_pending_deposits(deposits)
+
+    send_telegram_message(
+        str(target['user_id']),
+        "❌اطلاعیه❌\n\nفیش واریزی ارسالی شما بررسی و متاسفانه رد شد.\n"
+        "لطفاً از صحت مبلغ و عکس فیش اطمینان حاصل کرده و مجدداً تلاش کنید، یا با پشتیبانی در تماس باشید."
+    )
+    flash('درخواست رد شد و به کاربر اطلاع داده شد.', 'success')
+    return redirect(url_for('pending_list'))
+
+
+# نمایش عکس فیش واریزی با گرفتن آن از تلگرام از طریق file_id (توکن هرگز سمت کاربر افشا نمی‌شود)
+@app.route('/media/<file_id>')
+@login_required
+def media(file_id):
+    try:
+        info_resp = requests.get(
+            f"https://api.telegram.org/bot{TOKEN}/getFile",
+            params={"file_id": file_id},
+            timeout=10
+        )
+        info_resp.raise_for_status()
+        file_path = info_resp.json()['result']['file_path']
+
+        file_resp = requests.get(
+            f"https://api.telegram.org/file/bot{TOKEN}/{file_path}",
+            timeout=15
+        )
+        file_resp.raise_for_status()
+        return Response(file_resp.content, mimetype='image/jpeg')
+    except Exception:
+        abort(404)
+
+
+if __name__ == '__main__':
+    ensure_data_dir()
+    app.run(host='0.0.0.0', port=5000, debug=True)

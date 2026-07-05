@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}داشبورد | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<h1 class="page-title">داشبورد</h1>
+<p class="page-sub">خلاصه‌ی وضعیت ربات و کاربران</p>
+
+<div class="cards-grid">
+    <a href="{{ url_for('members_list') }}" class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value">{{ users_count }}</div>
+        <div class="stat-label">کل اعضا</div>
+    </a>
+
+    <a href="{{ url_for('pending_list') }}" class="stat-card {% if pending_count > 0 %}stat-card-alert{% endif %}">
+        <div class="stat-icon">🕵️</div>
+        <div class="stat-value">{{ pending_count }}</div>
+        <div class="stat-label">دیده نشده‌ها (فیش در انتظار)</div>
+    </a>
+
+    <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value">{{ "{:,}".format(total_balance) }}</div>
+        <div class="stat-label">مجموع موجودی کیف‌پول‌ها (تومان)</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-value">{{ total_services }}</div>
+        <div class="stat-label">مجموع سرویس‌های فعال</div>
+    </div>
+</div>
+
+{% if pending_count > 0 %}
+<div class="notice-box">
+    ⚠️ در حال حاضر <strong>{{ pending_count }}</strong> فیش واریزی در انتظار بررسی است.
+    <a href="{{ url_for('pending_list') }}">همین الان بررسی کن ←</a>
+</div>
+{% endif %}
+{% endblock %}

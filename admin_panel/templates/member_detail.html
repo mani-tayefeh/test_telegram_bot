@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}مدیریت کاربر {{ user_id }} | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('members_list') }}">← بازگشت به لیست اعضا</a>
+
+<h1 class="page-title" dir="ltr">{{ user_id }}</h1>
+<p class="page-sub">مدیریت موجودی و سرویس‌های این کاربر</p>
+
+<div class="summary-row">
+    <div class="summary-box">
+        <div class="summary-label">💰 موجودی فعلی</div>
+        <div class="summary-value">{{ "{:,}".format(info.balance) }} تومان</div>
+    </div>
+    <div class="summary-box">
+        <div class="summary-label">📦 سرویس‌های فعال</div>
+        <div class="summary-value">{{ info.services|length }} عدد</div>
+    </div>
+</div>
+
+<div class="action-grid">
+    <form class="action-card" method="POST" action="{{ url_for('increase_balance', user_id=user_id) }}">
+        <div class="action-title">💰 افزایش موجودی</div>
+        <input type="number" name="amount" placeholder="مبلغ به تومان" min="1" required>
+        <button type="submit" class="btn btn-primary">افزایش بده</button>
+    </form>
+
+    <form class="action-card" method="POST" action="{{ url_for('withdraw_balance', user_id=user_id) }}">
+        <div class="action-title">💸 برداشت از حساب</div>
+        <input type="number" name="amount" placeholder="مبلغ به تومان" min="1" required>
+        <button type="submit" class="btn btn-warning">برداشت کن</button>
+    </form>
+
+    <form class="action-card" method="POST" action="{{ url_for('zero_balance', user_id=user_id) }}"
+          onsubmit="return confirm('مطمئنی می‌خوای موجودی این کاربر صفر بشه؟');">
+        <div class="action-title">🚫 صفر کردن حساب</div>
+        <p class="action-desc">کل موجودی کیف پول این کاربر صفر می‌شود.</p>
+        <button type="submit" class="btn btn-danger">صفر کن</button>
+    </form>
+</div>
+
+<h2 class="section-title">📦 سرویس‌های فعال</h2>
+{% if info.services %}
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>نام سرویس</th>
+                <th>تاریخ فعال‌سازی</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for service in info.services %}
+            <tr>
+                <td>{{ service.name }}</td>
+                <td dir="ltr">{{ service.date }}</td>
+                <td>
+                    <form method="POST" action="{{ url_for('remove_service', user_id=user_id, index=loop.index0) }}"
+                          onsubmit="return confirm('این سرویس حذف بشه؟');">
+                        <button type="submit" class="btn btn-small btn-danger">حذف</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty-note">این کاربر هیچ سرویس فعالی ندارد.</p>
+{% endif %}
+{% endblock %}
