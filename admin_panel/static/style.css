@@ -477,6 +477,12 @@ tbody tr:not(:last-child) td {
     object-fit: cover;
     background: var(--bg);
     display: block;
+    cursor: zoom-in;
+    transition: opacity .15s;
+}
+
+.deposit-image:hover {
+    opacity: 0.85;
 }
 
 .deposit-info {
@@ -535,4 +541,43 @@ tbody tr:not(:last-child) td {
     .content {
         padding: 20px;
     }
+}
+
+/* ===== Lightbox (بزرگ‌نمایی عکس فیش) ===== */
+.lightbox-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 9, 16, 0.92);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    cursor: zoom-out;
+}
+
+.lightbox-overlay.open {
+    display: flex;
+}
+
+.lightbox-overlay img {
+    max-width: 92vw;
+    max-height: 92vh;
+    border-radius: 10px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    cursor: default;
+}
+
+.lightbox-close {
+    position: absolute;
+    top: 22px;
+    left: 28px;
+    color: #fff;
+    font-size: 26px;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.lightbox-close:hover {
+    opacity: 1;
 }

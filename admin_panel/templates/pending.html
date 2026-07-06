@@ -8,8 +8,9 @@
 <div class="deposits-grid">
     {% for d in deposits %}
     {% set amount_fmt = "{:,}".format(d.amount) %}
+    {% set img_url = url_for('media', file_id=d.file_id) %}
     <div class="deposit-card">
-        <img src="{{ url_for('media', file_id=d.file_id) }}" alt="فیش واریزی" class="deposit-image">
+        <img src="{{ img_url }}" alt="فیش واریزی" class="deposit-image" onclick="openLightbox('{{ img_url }}')">
         <div class="deposit-info">
             <div class="deposit-row"><span>آیدی کاربر:</span> <strong dir="ltr">{{ d.user_id }}</strong></div>
             <div class="deposit-row"><span>مبلغ اعلامی:</span> <strong>{{ amount_fmt }} تومان</strong></div>
@@ -28,6 +29,26 @@
     </div>
     {% endfor %}
 </div>
+
+<div class="lightbox-overlay" id="lightbox-overlay" onclick="closeLightbox()">
+    <span class="lightbox-close">✕</span>
+    <img id="lightbox-image" src="" alt="فیش واریزی - نمای بزرگ">
+</div>
+
+<script>
+function openLightbox(src) {
+    var overlay = document.getElementById('lightbox-overlay');
+    var img = document.getElementById('lightbox-image');
+    img.src = src;
+    overlay.classList.add('open');
+}
+function closeLightbox() {
+    document.getElementById('lightbox-overlay').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeLightbox();
+});
+</script>
 {% else %}
 <p class="empty-note">🎉 در حال حاضر همه‌چیز بررسی شده — هیچ فیش در انتظاری وجود ندارد.</p>
 {% endif %}

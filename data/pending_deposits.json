@@ -1,0 +1,18 @@
+[
+  {
+    "id": "4a746e63-e4cb-47a3-a41b-38ac55f75b46",
+    "user_id": "8843306369",
+    "amount": 30000,
+    "file_id": "AgACAgQAAxkBAAIDKmpL7rCo9DwSlQgbGXg-7rlKdxyZAAKDDWsb9ltgUp1ZCHr0qFdmAQADAgADeQADPAQ",
+    "created_at": "2026-07-06 21:36",
+    "status": "rejected"
+  },
+  {
+    "id": "48a4c3b2-c5fb-43de-9752-bd931c938428",
+    "user_id": "8843306369",
+    "amount": 301230,
+    "file_id": "AgACAgQAAxkBAAIDN2pL7uM6BvvJxPz35dlQum0zfaYbAAKFDWsb9ltgUi5IrM96BeCBAQADAgADeQADPAQ",
+    "created_at": "2026-07-06 21:37",
+    "status": "approved"
+  }
+]

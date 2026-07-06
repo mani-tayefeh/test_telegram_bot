@@ -10,13 +10,20 @@ from datetime import datetime
 TOKEN = '8809838645:AAF-Z8l271aFwVoXiFr2a-IPgFbCAOZati8'
 bot = telebot.TeleBot(TOKEN)
 
+# کاراکتر نامرئی برای اصلاح جهت نمایش اعداد داخل متن فارسی (جلوگیری از چسبیدن به چپ)
 RLM = '\u200f'
 
 def rtl_num(value):
     """عدد/شناسه را طوری برمی‌گرداند که تلگرام آن را به چپ نچسباند و به اشتباه لینک شماره تلفن نسازد."""
     return f"{RLM}{value}{RLM}"
 
-
+#=====================مسیر فایل‌های داده (مشترک بین ربات و پنل ادمین)==================
+# هر دو پروژه (ربات و سایت پنل) باید دقیقاً به یک پوشه‌ی data بخونن/بنویسن.
+# پیش‌فرض: یک پوشه‌ی "data" کنار پوشه‌ی project (یعنی هم‌سطح با telegram_bot و admin_panel)
+# — این مسیر بر اساس محل خودِ فایل bot.py محاسبه می‌شود، نه محل اجرای دستور،
+# پس فرقی نمی‌کند از کجا اسکریپت را اجرا کنی، همیشه یک پوشه‌ی یکسان استفاده می‌شود.
+# اگر خواستی مسیر دیگری (مثلاً روی یک دیسک/سرور جدا) تعیین کنی، متغیر محیطی
+# ZEROTRACE_DATA_DIR را ست کن — فقط حتماً دقیقاً همین مقدار را برای پنل ادمین هم ست کن.
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.environ.get('ZEROTRACE_DATA_DIR') or os.path.join(_PROJECT_ROOT, 'data')
 USER_DATA_FILE = os.path.join(DATA_DIR, 'user_data.txt')

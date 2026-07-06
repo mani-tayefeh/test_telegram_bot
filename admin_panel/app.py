@@ -9,18 +9,11 @@ from flask import (
     url_for, session, flash, Response, abort
 )
 
-# ============================ تنظیمات ============================
-# توکن باید دقیقاً همان توکن ربات تلگرام باشد (bot.py) تا پیام‌های تایید/رد
-# برای کاربر ارسال شوند و عکس فیش‌ها قابل نمایش باشند.
-# پیشنهاد می‌شود در استفاده‌ی واقعی/سرور، این مقادیر را به‌جای هاردکد،
-# از متغیرهای محیطی (Environment Variables) بخوانید.
 TOKEN = os.environ.get('ZEROTRACE_BOT_TOKEN', '8809838645:AAF-Z8l271aFwVoXiFr2a-IPgFbCAOZati8')
-ADMIN_PASSWORD = os.environ.get('ZEROTRACE_ADMIN_PASSWORD', '2233')
+ADMIN_PASSWORD = os.environ.get('ZEROTRACE_ADMIN_PASSWORD', 'O7Ilg0$Nx|43~h<O.5_D6}/0oez4')
 SECRET_KEY = os.environ.get('ZEROTRACE_SECRET_KEY', 'zerotrace-panel-secret-key-change-me')
 
-# باید دقیقاً همان پوشه‌ی دیتای ربات باشد. پیش‌فرض: پوشه‌ی "data" کنار پوشه‌ی project
-# (هم‌سطح با telegram_bot و admin_panel) — بر اساس محل خودِ فایل app.py محاسبه می‌شود،
-# نه محل اجرای دستور، پس فرقی نمی‌کند از کجا اجراش کنی.
+
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.environ.get('ZEROTRACE_DATA_DIR') or os.path.join(_PROJECT_ROOT, 'data')
 USER_DATA_FILE = os.path.join(DATA_DIR, 'user_data.txt')
@@ -96,15 +89,18 @@ def save_pending_deposits(deposits):
 
 
 def send_telegram_message(chat_id, text):
-    """اطلاع‌رسانی به کاربر در تلگرام (همان کاری که ربات موقع تایید در چت انجام می‌داد)."""
+    """اطلاع‌رسانی به کاربر در تلگرام. مقدار True/False برمی‌گرداند تا بشه فهمید پیام واقعاً ارسال شده یا نه
+    (مثلاً اگر کاربر هیچ‌وقت ربات را استارت نکرده باشد، ارسال شکست می‌خورد)."""
     try:
-        requests.post(
+        resp = requests.post(
             f"https://api.telegram.org/bot{TOKEN}/sendMessage",
             data={"chat_id": chat_id, "text": text},
             timeout=10
         )
-    except requests.RequestException:
-        pass
+        data = resp.json()
+        return bool(data.get('ok'))
+    except (requests.RequestException, ValueError):
+        return False
 
 
 # ============================ ورود / خروج ============================
@@ -214,7 +210,7 @@ def increase_balance(user_id):
     user_data[user_id] = info
     save_user_data(user_data)
 
-    send_telegram_message(
+    sent = send_telegram_message(
         user_id,
         f"🌹اطلاعیه\n\n🎊 تراکنش کارت به کارت شما توسط ادمین تایید شد.\n"
         f"💸 مبلغ {amount:,} تومان به حساب شما اضافه شد.\n"
@@ -222,6 +218,8 @@ def increase_balance(user_id):
         f"✅ اکنون می توانید از بخش خرید اشتراک اقدام به تهیه سرویس نمائید."
     )
     flash('موجودی با موفقیت افزایش یافت.', 'success')
+    if not sent:
+        flash('⚠️ توجه: پیام اطلاع‌رسانی به کاربر در تلگرام ارسال نشد (احتمالاً کاربر ربات را استارت نکرده).', 'error')
     return redirect(url_for('member_detail', user_id=user_id))
 
 
@@ -252,13 +250,15 @@ def withdraw_balance(user_id):
     user_data[user_id] = info
     save_user_data(user_data)
 
-    send_telegram_message(
+    sent = send_telegram_message(
         user_id,
         f"⚠اطلاعیه⚠\n\nکاربر گرامی🌹\n"
         f"💸مبلغ {amount:,} تومان از حساب شما کسر گردید\n\n"
         f"💹موجودی جدید شما {new_balance:,} تومان ."
     )
     flash('برداشت با موفقیت انجام شد.', 'success')
+    if not sent:
+        flash('⚠️ توجه: پیام اطلاع‌رسانی به کاربر در تلگرام ارسال نشد.', 'error')
     return redirect(url_for('member_detail', user_id=user_id))
 
 
@@ -332,7 +332,7 @@ def approve_pending(deposit_id):
     target['status'] = 'approved'
     save_pending_deposits(deposits)
 
-    send_telegram_message(
+    sent = send_telegram_message(
         user_id,
         f"🌹اطلاعیه\n\n🎊 تراکنش کارت به کارت شما توسط ادمین تایید شد.\n"
         f"💸 مبلغ {amount:,} تومان به حساب شما اضافه شد.\n"
@@ -340,6 +340,8 @@ def approve_pending(deposit_id):
         f"✅ اکنون می توانید از بخش خرید اشتراک اقدام به تهیه سرویس نمائید."
     )
     flash('واریزی تایید و موجودی کاربر افزایش یافت.', 'success')
+    if not sent:
+        flash('⚠️ توجه: پیام اطلاع‌رسانی به کاربر در تلگرام ارسال نشد (احتمالاً کاربر ربات را استارت نکرده).', 'error')
     return redirect(url_for('pending_list'))
 
 
@@ -355,12 +357,16 @@ def reject_pending(deposit_id):
     target['status'] = 'rejected'
     save_pending_deposits(deposits)
 
-    send_telegram_message(
+    sent = send_telegram_message(
         str(target['user_id']),
-        "❌اطلاعیه❌\n\nفیش واریزی ارسالی شما بررسی و متاسفانه رد شد.\n"
-        "لطفاً از صحت مبلغ و عکس فیش اطمینان حاصل کرده و مجدداً تلاش کنید، یا با پشتیبانی در تماس باشید."
+        "❌ اطلاعیه ❌\n\n"
+        "فیش واریزی شما رد شد.\n\n"
+        "لطفاً از صحت مبلغ وارد شده و وضوح عکس فیش اطمینان حاصل کرده و مجدداً تلاش کنید، "
+        "یا در صورت هرگونه سوال با پشتیبانی در تماس باشید."
     )
     flash('درخواست رد شد و به کاربر اطلاع داده شد.', 'success')
+    if not sent:
+        flash('⚠️ توجه: پیام اطلاع‌رسانی به کاربر در تلگرام ارسال نشد (احتمالاً کاربر ربات را استارت نکرده).', 'error')
     return redirect(url_for('pending_list'))
 
 
