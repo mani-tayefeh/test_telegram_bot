@@ -39,21 +39,35 @@
 </div>
 
 <h2 class="section-title">📦 سرویس‌های فعال</h2>
-{% if info.services %}
+{% if services_view %}
 <div class="table-wrap">
     <table>
         <thead>
             <tr>
                 <th>نام سرویس</th>
-                <th>تاریخ فعال‌سازی</th>
+                <th>بسته</th>
+                <th>زمان ثبت</th>
+                <th>زمان پایان</th>
+                <th>حجم کل</th>
+                <th>حجم مصرفی</th>
+                <th>باقیمانده</th>
+                <th>وضعیت</th>
                 <th></th>
             </tr>
         </thead>
         <tbody>
-            {% for service in info.services %}
+            {% for item in services_view %}
+            {% set service = item.service %}
+            {% set view = item.view %}
             <tr>
                 <td>{{ service.name }}</td>
-                <td dir="ltr">{{ service.date }}</td>
+                <td>{{ service.package_label or '—' }}</td>
+                <td dir="ltr">{{ view.reg_date_text }}</td>
+                <td dir="ltr">{{ view.end_date_text }}</td>
+                <td dir="ltr">{{ view.total_display }}</td>
+                <td dir="ltr">{{ view.used_display }}{% if not view.is_live %} <span title="این عدد کش‌شده است، نه لحظه‌ای">(کش)</span>{% endif %}</td>
+                <td dir="ltr">{{ view.remaining_display }}</td>
+                <td>{{ view.status_text }}</td>
                 <td>
                     <form method="POST" action="{{ url_for('remove_service', user_id=user_id, index=loop.index0) }}"
                           onsubmit="return confirm('این سرویس حذف بشه؟');">

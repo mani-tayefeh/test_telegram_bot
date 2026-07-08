@@ -1,7 +1,7 @@
 import os
 import json
 from functools import wraps
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 from flask import (
@@ -152,6 +152,156 @@ def xui_delete_client(email):
     return True, "روی پنل X-UI هم حذف شد."
 
 
+def xui_get_client_traffic(email):
+    """وضعیت لحظه‌ای یک کلاینت (حجم مصرفی/انقضا) رو از پنل X-UI می‌گیرد.
+    اگه چیزی نگرفت یا پنل در دسترس نبود، None برمی‌گردونه (خطا رو بالا نمی‌ندازه) تا
+    صفحه‌ی مدیریت کاربر همیشه لود بشه، حتی وقتی پنل موقتاً قطع/کند است."""
+    if not email:
+        return None
+    url = f"{XUI_BASE_URL}/panel/api/clients/traffic/{email}"
+    try:
+        resp = _xui_session.get(url, timeout=8)
+    except requests.RequestException:
+        return None
+    if resp.status_code in (401, 403):
+        return None
+    try:
+        data = resp.json()
+    except ValueError:
+        return None
+    if not data.get('success', False):
+        return None
+    obj = data.get('obj')
+    if isinstance(obj, list):
+        return obj[0] if obj else None
+    return obj
+
+
+def _format_data_size(bytes_value):
+    """بایت رو به واحد خوانا (بایت/کیلوبایت/مگابایت/گیگابایت) تبدیل می‌کند."""
+    bytes_value = max(int(bytes_value or 0), 0)
+    if bytes_value < 1024:
+        return f"{bytes_value} بایت"
+    kb = bytes_value / 1024
+    if kb < 1024:
+        return f"{kb:.0f} کیلوبایت"
+    mb = kb / 1024
+    if mb < 1024:
+        return f"{mb:.0f} مگابایت"
+    gb = mb / 1024
+    return f"{gb:.2f} گیگابایت"
+
+
+def _gregorian_to_jalali(gy, gm, gd):
+    """تبدیل تاریخ میلادی به شمسی (همون الگوریتمی که در telegram_bot/bot.py استفاده شده)."""
+    g_days_in_month = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    j_days_in_month = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29]
+
+    gy2 = gy - 1600
+    gm2 = gm - 1
+    gd2 = gd - 1
+
+    g_day_no = 365 * gy2 + (gy2 + 3) // 4 - (gy2 + 99) // 100 + (gy2 + 399) // 400
+    for i in range(gm2):
+        g_day_no += g_days_in_month[i]
+    if gm2 > 1 and ((gy % 4 == 0 and gy % 100 != 0) or (gy % 400 == 0)):
+        g_day_no += 1
+    g_day_no += gd2
+
+    j_day_no = g_day_no - 79
+    j_np = j_day_no // 12053
+    j_day_no %= 12053
+
+    jy = 979 + 33 * j_np + 4 * (j_day_no // 1461)
+    j_day_no %= 1461
+
+    if j_day_no >= 366:
+        jy += (j_day_no - 1) // 365
+        j_day_no = (j_day_no - 1) % 365
+
+    jm, jd = 12, j_day_no + 1
+    for i in range(11):
+        if j_day_no < j_days_in_month[i]:
+            jm = i + 1
+            jd = j_day_no + 1
+            break
+        j_day_no -= j_days_in_month[i]
+
+    return jy, jm, jd
+
+
+def _format_jalali(dt):
+    if not dt:
+        return None
+    jy, jm, jd = _gregorian_to_jalali(dt.year, dt.month, dt.day)
+    return f"{jy}/{jm:02d}/{jd:02d} {dt.strftime('%H:%M')}"
+
+
+def build_service_view(service):
+    """برای یک سرویس، اطلاعات نمایشی کامل (زمان ثبت، زمان پایان، حجم کل/مصرفی/باقیمانده،
+    وضعیت) رو آماده می‌کند. اول سعی می‌کند وضعیت لحظه‌ای رو مستقیم از پنل X-UI بگیرد؛
+    اگر پنل در دسترس نبود، به کش داخلی سرویس (last_status، که ربات هنگام مشاهده‌ی
+    «اشتراک های من» توسط کاربر ذخیره می‌کند) می‌افتد و اگر آن هم نبود، فقط تاریخ پایانِ
+    تقریبی را از روی تاریخ ثبت + مدت بسته حساب می‌کند."""
+    total_gb = service.get('gb') or 0
+    total_bytes = total_gb * 1024 * 1024 * 1024
+
+    # تاریخ ثبت (ذخیره‌شده به‌صورت '%Y-%m-%d %H:%M')
+    reg_dt = None
+    if service.get('date'):
+        try:
+            reg_dt = datetime.strptime(service['date'], '%Y-%m-%d %H:%M')
+        except ValueError:
+            reg_dt = None
+
+    used_bytes = None
+    expiry_ms = None
+    enabled = None
+    is_live = False
+
+    traffic = xui_get_client_traffic(service.get('xui_email'))
+    if traffic:
+        used_bytes = int(traffic.get('up', 0)) + int(traffic.get('down', 0))
+        expiry_ms = traffic.get('expiryTime') or None
+        enabled = traffic.get('enable')
+        is_live = True
+    else:
+        cached = service.get('last_status')
+        if cached:
+            used_bytes = cached.get('used_bytes')
+            expiry_ms = cached.get('expiry_ms')
+            enabled = cached.get('enabled')
+
+    end_dt = None
+    if expiry_ms:
+        end_dt = datetime.fromtimestamp(expiry_ms / 1000)
+    elif reg_dt and service.get('expiry_days'):
+        end_dt = reg_dt + timedelta(days=int(service['expiry_days']))
+
+    now = datetime.now()
+    if end_dt is None:
+        status_text = 'نامشخص'
+    elif end_dt <= now:
+        status_text = 'منقضی شده ❌'
+    elif enabled is False:
+        status_text = 'غیرفعال ⏸'
+    else:
+        status_text = 'فعال ✅'
+
+    return {
+        'reg_date_text': _format_jalali(reg_dt) or (service.get('date') or 'نامشخص'),
+        'end_date_text': _format_jalali(end_dt) if end_dt else 'نامشخص',
+        'total_display': _format_data_size(total_bytes) if total_gb else 'نامشخص',
+        'used_display': _format_data_size(used_bytes) if used_bytes is not None else 'نامشخص',
+        'remaining_display': (
+            _format_data_size(max(total_bytes - used_bytes, 0))
+            if (used_bytes is not None and total_gb) else 'نامشخص'
+        ),
+        'status_text': status_text,
+        'is_live': is_live,
+    }
+
+
 # ============================ ورود / خروج ============================
 def login_required(f):
     @wraps(f)
@@ -235,7 +385,13 @@ def member_detail(user_id):
     if user_id not in user_data:
         abort(404)
     info = user_data[user_id]
-    return render_template('member_detail.html', user_id=user_id, info=info)
+
+    # برای هر سرویس، اطلاعات کامل‌تر (زمان ثبت/پایان، حجم مصرفی و...) رو کنارش آماده می‌کنیم.
+    services_view = []
+    for service in info.get('services', []):
+        services_view.append({'service': service, 'view': build_service_view(service)})
+
+    return render_template('member_detail.html', user_id=user_id, info=info, services_view=services_view)
 
 
 @app.route('/members/<user_id>/increase', methods=['POST'])

@@ -6,8 +6,18 @@ import json
 import uuid
 import requests
 import time
+import io
 from urllib.parse import urlparse
 from datetime import datetime
+
+try:
+    import qrcode
+    from PIL import Image  # noqa: F401  (فقط برای این‌که مطمئن بشیم واقعاً نصبه)
+    QRCODE_AVAILABLE = True
+except ImportError:
+    # اگه qrcode یا Pillow نصب نباشن (طبق requirements.txt باید باشن)، به‌جای کرش کل
+    # ربات موقع استارت، فقط دکمه‌ی «دریافت QRCODE» یک پیام خطای واضح می‌ده.
+    QRCODE_AVAILABLE = False
 
 
 TOKEN = '8809838645:AAF-Z8l271aFwVoXiFr2a-IPgFbCAOZati8'
@@ -15,7 +25,7 @@ bot = telebot.TeleBot(TOKEN, num_threads=25)
 
 # نشونه‌ی نسخه، فقط برای اینکه بشه سریع مطمئن شد پروسه‌ای که الان روی سرور اجرا شده
 # واقعاً همین فایل جدیده، نه یک نسخه‌ی قدیمی که هنوز زنده مونده.
-BOT_CODE_VERSION = "2026-07-08-v3-hourglass-cache-fastfallback-name+id"
+BOT_CODE_VERSION = "2026-07-08-v5-rename-on-panel-all-raw-links-pillow-fix"
 print(f"[bot.py] در حال اجرا با نسخه‌ی کد: {BOT_CODE_VERSION}")
 
 # کاراکتر نامرئی برای اصلاح جهت نمایش اعداد داخل متن فارسی (جلوگیری از چسبیدن به چپ)
@@ -857,6 +867,11 @@ def handle_buy_package(call):
 @bot.callback_query_handler(func=lambda call: call.data == 'cancel_buy')
 def handle_cancel_buy(call):
     bot.answer_callback_query(call.id)
+    # پیام «آیا مطمئن هستید» رو حذف می‌کنیم تا کاربر نتونه دوباره روی دکمه‌هاش بزنه.
+    try:
+        bot.delete_message(call.message.chat.id, call.message.message_id)
+    except Exception:
+        pass
     bot.send_message(call.message.chat.id, '🚫 خرید لغو شد. هیچ مبلغی از حساب شما کسر نشد.')
 
 
@@ -884,6 +899,11 @@ def handle_confirm_buy(call):
         return
 
     bot.answer_callback_query(call.id)
+    # پیام «آیا مطمئن هستید» رو حذف می‌کنیم تا کاربر نتونه دوباره روی «بله»/«خیر» بزنه.
+    try:
+        bot.delete_message(call.message.chat.id, call.message.message_id)
+    except Exception:
+        pass
     bot.send_message(
         call.message.chat.id,
         "✏️ لطفاً یک اسم برای این سرویس ارسال کنید (مثلاً «گوشی من» یا «لپ‌تاپ»).\n"
@@ -1042,18 +1062,102 @@ def process_service_name(message, package_key, user_id):
             "یا می‌توانید از پشتیبانی بخواهید."
         )
 
-def xui_get_service_usage(email, total_gb):
-    """اول با endpoint سبک (تک کلاینت، getClientTraffics) امتحان می‌کنه؛ اگه جواب نداد یا
-    کلاینت باهاش پیدا نشد (مثلاً چون این endpoint خاص روی این نسخه/تنظیمات پنل جواب
-    درست نمی‌ده)، به روش سنگین‌تر (گرفتن کل لیست inbound ها و جمع زدن دستیِ clientStats)
-    برمی‌گرده. اگه هر دو روش خطا بدن، برخلاف قبل به‌جای سکوت (None)، یک XUIError با
-    جزئیات هر دو خطا پرتاب می‌کنه تا بشه فهمید واقعاً کجای کار می‌لنگه."""
+def _format_data_size(bytes_value):
+    """بایت رو به واحد خوانا (بایت/کیلوبایت/مگابایت/گیگابایت) تبدیل می‌کنه، متناسب با اندازه."""
+    bytes_value = max(int(bytes_value or 0), 0)
+    if bytes_value < 1024:
+        return f"{bytes_value} بایت"
+    kb = bytes_value / 1024
+    if kb < 1024:
+        return f"{kb:.0f} کیلوبایت"
+    mb = kb / 1024
+    if mb < 1024:
+        return f"{mb:.0f} مگابایت"
+    gb = mb / 1024
+    return f"{gb:.2f} گیگابایت"
+
+
+def _gregorian_to_jalali(gy, gm, gd):
+    """تبدیل تاریخ میلادی به شمسی (الگوریتم استاندارد و متن‌باز رایج برای این تبدیل)."""
+    g_days_in_month = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    j_days_in_month = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29]
+
+    gy2 = gy - 1600
+    gm2 = gm - 1
+    gd2 = gd - 1
+
+    g_day_no = 365 * gy2 + (gy2 + 3) // 4 - (gy2 + 99) // 100 + (gy2 + 399) // 400
+    for i in range(gm2):
+        g_day_no += g_days_in_month[i]
+    if gm2 > 1 and ((gy % 4 == 0 and gy % 100 != 0) or (gy % 400 == 0)):
+        g_day_no += 1
+    g_day_no += gd2
+
+    j_day_no = g_day_no - 79
+    j_np = j_day_no // 12053
+    j_day_no %= 12053
+
+    jy = 979 + 33 * j_np + 4 * (j_day_no // 1461)
+    j_day_no %= 1461
+
+    if j_day_no >= 366:
+        jy += (j_day_no - 1) // 365
+        j_day_no = (j_day_no - 1) % 365
+
+    jm, jd = 12, j_day_no + 1
+    for i in range(11):
+        if j_day_no < j_days_in_month[i]:
+            jm = i + 1
+            jd = j_day_no + 1
+            break
+        j_day_no -= j_days_in_month[i]
+
+    return jy, jm, jd
+
+
+def _format_expiry(expiry_ms):
+    """خروجی: (تاریخ شمسی به‌صورت رشته یا None برای نامحدود, متنِ زمان باقی‌مانده)."""
+    if not expiry_ms:
+        return None, "نامحدود"
+
+    expiry_dt = datetime.fromtimestamp(expiry_ms / 1000)
+    jy, jm, jd = _gregorian_to_jalali(expiry_dt.year, expiry_dt.month, expiry_dt.day)
+    jalali_str = f"{jy}/{jm}/{jd}"
+
+    remaining_ms = expiry_ms - int(datetime.now().timestamp() * 1000)
+    if remaining_ms <= 0:
+        remaining_text = "منقضی شده ❌"
+    else:
+        remaining_days = remaining_ms // 86400000
+        remaining_hours = (remaining_ms % 86400000) // 3600000
+        if remaining_days >= 1:
+            remaining_text = f"{remaining_days} روز دیگر"
+        elif remaining_hours >= 1:
+            remaining_text = f"{remaining_hours} ساعت دیگر"
+        else:
+            remaining_text = "کمتر از ۱ ساعت دیگر"
+
+    return jalali_str, remaining_text
+
+
+def xui_get_service_status(email, total_gb):
+    """نسخه‌ی کامل‌تر xui_get_service_usage: به‌جای فقط (حجم باقی‌مانده, روزهای باقی‌مانده)،
+    یک دیکشنری با جزئیات کامل برمی‌گردونه (لازم برای کارت جدید سرویس: حجم مصرفی دقیق،
+    وضعیت فعال/غیرفعال، و تاریخ دقیق انقضا برای تبدیل به شمسی).
+    خروجی: {'used_bytes','total_bytes','remaining_bytes','expiry_ms','enabled'} یا XUIError."""
     light_error = None
     try:
         traffic = xui_get_client_traffic(email)
-        usage = _usage_from_traffic(traffic, total_gb)
-        if usage is not None:
-            return usage
+        if traffic:
+            used_bytes = int(traffic.get('up', 0)) + int(traffic.get('down', 0))
+            total_bytes = int(total_gb * 1024 * 1024 * 1024)
+            return {
+                'used_bytes': used_bytes,
+                'total_bytes': total_bytes,
+                'remaining_bytes': max(total_bytes - used_bytes, 0),
+                'expiry_ms': traffic.get('expiryTime') or None,
+                'enabled': traffic.get('enable', True),
+            }
     except XUIError as e:
         light_error = str(e)
 
@@ -1065,15 +1169,169 @@ def xui_get_service_usage(email, total_gb):
             f"لیست کامل inbound ها هم خطا داد: {e}"
         )
 
-    usage = _compute_service_usage(inbounds, email, total_gb)
-    if usage is None and light_error:
-        # لیست inbound موفق بود ولی کلاینتی با این ایمیل توش نبود، در حالی که endpoint سبک
-        # هم واقعاً خطا داده بود (نه اینکه فقط چیزی پیدا نکرده)؛ یعنی چیزی غیرعادیه.
-        raise XUIError(
-            f"endpoint سبک خطا داد ({light_error})، و کلاینتی با ایمیل {email} در لیست کامل "
-            "inbound ها هم پیدا نشد."
-        )
-    return usage
+    used_bytes = 0
+    expiry_ms = None
+    enabled = True
+    found = False
+    for inbound in inbounds:
+        for stat in (inbound.get('clientStats') or []):
+            if stat.get('email') == email:
+                found = True
+                used_bytes += int(stat.get('up', 0)) + int(stat.get('down', 0))
+                if stat.get('expiryTime'):
+                    expiry_ms = stat.get('expiryTime')
+                enabled = stat.get('enable', enabled)
+
+    if not found:
+        if light_error:
+            raise XUIError(
+                f"endpoint سبک خطا داد ({light_error})، و کلاینتی با ایمیل {email} در لیست کامل "
+                "inbound ها هم پیدا نشد."
+            )
+        return None
+
+    total_bytes = int(total_gb * 1024 * 1024 * 1024)
+    return {
+        'used_bytes': used_bytes,
+        'total_bytes': total_bytes,
+        'remaining_bytes': max(total_bytes - used_bytes, 0),
+        'expiry_ms': expiry_ms,
+        'enabled': enabled,
+    }
+
+
+def xui_renew_service(email, sub_id, total_gb, expiry_days, comment):
+    """تمدید یک سرویس موجود: حجم و تاریخ انقضا رو با یک بسته‌ی جدید جایگزین می‌کنه
+    (POST /panel/api/clients/update/{email} — طبق مستندات، کل ردیف جایگزین می‌شه، پس
+    همون فیلدهایی که موقع ساخت اولیه می‌فرستادیم رو دوباره می‌فرستیم) و بعد شمارنده‌ی
+    مصرف رو صفر می‌کنه (POST /panel/api/clients/resetTraffic/{email}) تا سرویس واقعاً
+    «تازه» بشه. توجه: چون security='auto' هست، ممکنه سکرت‌های زیرساختی (UUID/Password)
+    دوباره تولید بشن؛ چون کاربر از طریق لینک Subscription (نه کانفیگ دستی) وصل می‌شه،
+    این مشکلی ایجاد نمی‌کنه."""
+    total_bytes = int(total_gb * 1024 * 1024 * 1024)
+    expiry_ms = int((datetime.now().timestamp() + expiry_days * 86400) * 1000)
+    client = {
+        "email": email,
+        "comment": comment,
+        "enable": True,
+        "expiryTime": expiry_ms,
+        "limitIp": 0,
+        "totalGB": total_bytes,
+        "subId": sub_id,
+        "tgId": 0,
+        "reset": 0,
+        "security": "auto",
+    }
+    xui_request('POST', f'/panel/api/clients/update/{email}', json=client, timeout=30)
+    try:
+        xui_request('POST', f'/panel/api/clients/resetTraffic/{email}', timeout=15)
+    except XUIError:
+        # صفر نشدن شمارنده‌ی مصرف مهم نیست اگه totalGB/expiryTime درست آپدیت شده باشه؛
+        # مصرف قبلی همچنان کمتر از حجم جدیده.
+        pass
+
+
+def xui_rename_client(old_email, new_email, sub_id, total_gb, comment):
+    """اسم (ایمیل) یک کلاینت موجود رو روی خودِ پنل X-UI هم عوض می‌کنه، نه فقط توی
+    رکورد محلی ربات. چون endpoint آپدیت کل ردیف رو جایگزین می‌کنه (نه فقط یک فیلد)،
+    اول وضعیت واقعی فعلی (تاریخ انقضا/فعال بودن) رو از پنل می‌گیریم تا این مقادیر
+    موقع تغییر اسم دست‌نخورده بمونن؛ فقط فیلد email عوض می‌شه.
+    نکته‌ی مهم (محدودیت خودِ پنل X-UI، نه باگ اینجا): چون شمارنده‌ی مصرف
+    (xray_client_traffic) بر اساس email کلید می‌خوره، بعد از تغییر ایمیل، شمارنده‌ی
+    مصرف برای ایمیل جدید از صفر شروع می‌شه (حجم کل و تاریخ انقضا اما دست‌نخورده
+    می‌مونن) — راهی برای «کوچ دادن» عدد مصرف قدیمی به ایمیل جدید از طریق API وجود نداره."""
+    try:
+        status = xui_get_service_status(old_email, total_gb)
+    except XUIError as e:
+        raise XUIError(f"گرفتن وضعیت فعلی سرویس (قبل از تغییر اسم) ناموفق بود: {e}")
+    if status is None:
+        raise XUIError("کلاینتی با این ایمیل روی پنل پیدا نشد؛ شاید قبلاً حذف یا تغییر اسم داده شده.")
+
+    client = {
+        "email": new_email,
+        "comment": comment,
+        "enable": status.get('enabled', True),
+        "expiryTime": status.get('expiry_ms') or 0,
+        "limitIp": 0,
+        "totalGB": int(total_gb * 1024 * 1024 * 1024),
+        "subId": sub_id,
+        "tgId": 0,
+        "reset": 0,
+        "security": "auto",
+    }
+    xui_request('POST', f'/panel/api/clients/update/{old_email}', json=client, timeout=30)
+
+
+def xui_delete_client(email):
+    """کلاینت با این ایمیل رو از تمام inbound های پنل X-UI حذف می‌کند
+    (POST /panel/api/clients/del/{email}?keepTraffic=0). خروجی: (success: bool, message: str).
+    اگه email اصلاً ست نشده باشه (سرویس‌های خیلی قدیمی که هیچ‌وقت به پنل وصل نبودن)،
+    مستقیم (True, ...) برمی‌گردونه چون چیزی برای حذف روی پنل وجود نداره."""
+    if not email:
+        return True, "این سرویس اصلاً روی پنل X-UI ثبت نشده بود."
+    try:
+        xui_request('POST', f'/panel/api/clients/del/{email}', params={'keepTraffic': 0}, timeout=20)
+    except XUIError as e:
+        return False, f"حذف روی پنل X-UI ناموفق بود: {e}"
+    return True, "روی پنل X-UI هم حذف شد."
+
+
+def xui_get_service_usage(email, total_gb):
+    """سازگاری با کد قدیمی: خروجی (حجم باقی‌مانده به گیگ, روزهای باقی‌مانده) بر اساس
+    xui_get_service_status."""
+    status = xui_get_service_status(email, total_gb)
+    if status is None:
+        return None
+    remaining_gb = status['remaining_bytes'] / (1024 * 1024 * 1024)
+    if status['expiry_ms']:
+        remaining_ms = status['expiry_ms'] - int(datetime.now().timestamp() * 1000)
+        remaining_days = max(int(remaining_ms / 86400000), 0)
+    else:
+        remaining_days = None
+    return remaining_gb, remaining_days
+
+
+def _service_card_markup(sub_id, back_only=False):
+    markup = types.InlineKeyboardMarkup(row_width=2)
+    if back_only:
+        markup.add(types.InlineKeyboardButton("↩️ بازگشت", callback_data="svc_back"))
+        return markup
+    markup.add(types.InlineKeyboardButton("🔄 تمدید سرویس", callback_data=f"svc_renew:{sub_id}"))
+    markup.add(
+        types.InlineKeyboardButton("🔳 دریافت QRCODE", callback_data=f"svc_qr:{sub_id}"),
+        types.InlineKeyboardButton("🔗 دریافت لینک تکی", callback_data=f"svc_raw:{sub_id}"),
+    )
+    markup.add(types.InlineKeyboardButton("✏️ تغییر اسم سرویس", callback_data=f"svc_rename:{sub_id}"))
+    markup.add(types.InlineKeyboardButton("↩️ بازگشت", callback_data="svc_back"))
+    return markup
+
+
+def _build_service_card_text(name, total_gb, status, sub_link, link_label, from_cache=False, checked_at=None):
+    used_str = _format_data_size(status['used_bytes'])
+    jalali_date, remaining_text = _format_expiry(status.get('expiry_ms'))
+    is_expired = remaining_text == "منقضی شده ❌"
+    is_active = bool(status.get('enabled', True)) and not is_expired
+    status_dot = "🟢" if is_active else "🔴"
+    status_text = "فعال" if is_active else ("منقضی شده" if is_expired else "غیرفعال")
+    expiry_line = f"{jalali_date} ( {remaining_text} )" if jalali_date else remaining_text
+
+    lines = [
+        f"📛 اسم سرویس : {name}",
+        "",
+        f"📦 حجم سرویس : {total_gb} گیگابایت",
+        f"📥 حجم مصرفی : {used_str}",
+        "",
+        f"⏱ وضعیت سرویس : {status_text} {status_dot}",
+        "",
+        f"⏳ تاریخ انقضا : {expiry_line}",
+        "",
+        "🔗 لینک اتصال :",
+        sub_link,
+    ]
+    if from_cache:
+        lines += ["", f"⚠️ پنل الان کند/در دسترس نیست؛ اطلاعات بالا مربوط به آخرین بررسیِ موفق است ({checked_at})."]
+    lines += ["", "یکی از گزینه‌های زیر را انتخاب کنید 👇"]
+    return "\n".join(lines)
 
 
 @bot.callback_query_handler(func=lambda call: call.data.startswith('svc:'))
@@ -1097,18 +1355,17 @@ def view_service_callback(call):
     sub_link_is_raw = service.get('sub_link_is_raw', False)
 
     # چون گرفتن وضعیت واقعی سرویس (حجم/زمان باقی‌مانده) از پنل ممکنه چند ثانیه طول
-    # بکشه (به‌خصوص وقتی پنل کند/شلوغه)، بلافاصله یک پیام «در حال دریافت اطلاعات ⏳»
-    # می‌فرستیم و در پایان همون پیام رو با نتیجه‌ی نهایی edit می‌کنیم؛ به این شکل کاربر
-    # صفحه‌ی خالی/بی‌پاسخ نمی‌بینه و می‌دونه داره چیزی لود می‌شه.
+    # بکشه (به‌خصوص وقتی پنل کند/شلوغه)، بلافاصله فقط یک ⏳ می‌فرستیم (بدون متن اضافه)
+    # و در پایان همون پیام رو با کارت نهایی edit می‌کنیم.
     loading_msg = bot.send_message(call.message.chat.id, "⏳")
 
-    def _finish(text):
+    def _finish(text, markup=None):
         try:
-            bot.edit_message_text(text, chat_id=loading_msg.chat.id, message_id=loading_msg.message_id)
+            bot.edit_message_text(
+                text, chat_id=loading_msg.chat.id, message_id=loading_msg.message_id, reply_markup=markup
+            )
         except Exception:
-            # اگه edit به هر دلیلی (مثلاً متن یکسان یا پیام قدیمی) شکست خورد، حداقل
-            # یک پیام جدید با نتیجه بفرستیم تا کاربر بی‌جواب نمونه.
-            bot.send_message(call.message.chat.id, text)
+            bot.send_message(call.message.chat.id, text, reply_markup=markup)
 
     if (not sub_link or sub_link_is_raw) and service.get('sub_id'):
         # سرویس‌های قدیمی که موقع خرید لینکشون ذخیره نشده بود، یا سرویس‌هایی که فقط
@@ -1138,14 +1395,17 @@ def view_service_callback(call):
 
     if not xui_email:
         # سرویس قدیمی که اصلاً به پنل X-UI وصل نبوده
-        _finish(f"🔹 {name}\n📅 تاریخ فعال‌سازی: {service.get('date', '-')}")
+        _finish(
+            f"🔹 {name}\n📅 تاریخ فعال‌سازی: {service.get('date', '-')}",
+            markup=_service_card_markup(sub_id, back_only=True)
+        )
         return
 
     total_gb = service.get('gb', 0)
     try:
-        usage = xui_get_service_usage(xui_email, total_gb)
+        status = xui_get_service_status(xui_email, total_gb)
     except XUIError as e:
-        usage = None
+        status = None
         try:
             bot.send_message(
                 8843306369,
@@ -1154,70 +1414,365 @@ def view_service_callback(call):
         except Exception:
             pass
 
-    if usage is None:
-        # پنل الان جواب نداد (کند/شلوغ). به‌جای نشون دادن یک پیام خالیِ «بعداً امتحان کن»،
-        # اگه از یک بار قبلی که موفق شده بودیم مقدار کش‌شده داریم، همون رو با یک برچسبِ
-        # روشن («آخرین وضعیت شناخته‌شده») نشون می‌دیم؛ این‌جوری کاربر همیشه یه عدد می‌بینه.
-        cached = service.get('last_usage')
+    if status is None:
+        # پنل الان جواب نداد. اگه از یک بار قبلی که موفق شده بودیم مقدار کش‌شده داریم،
+        # همون رو با یک برچسبِ روشن نشون می‌دیم؛ این‌جوری کاربر همیشه یه عدد می‌بینه.
+        cached = service.get('last_status')
         if cached:
-            remaining_gb = cached.get('remaining_gb')
-            remaining_days = cached.get('remaining_days')
-            checked_at = cached.get('checked_at', '-')
-            days_text = "نامشخص" if remaining_days is None else (
-                "منقضی شده ❌" if remaining_days <= 0 else f"{remaining_days} روز"
-            )
-            _finish(
-                f"🔹 {name}\n\n"
-                f"📦 حجم خریداری‌شده: {total_gb} گیگ\n"
-                f"📊 حجم باقی‌مانده: {remaining_gb:.2f} گیگ (آخرین بررسیِ موفق: {checked_at})\n"
-                f"⏳ زمان باقی‌مانده: {days_text}\n\n"
-                "⚠️ پنل الان کند/در دسترس نیست، برای همین اعداد بالا از آخرین بررسیِ موفقه، نه لحظه‌ی الان.\n\n"
-                f"🔗 {link_label}:\n{sub_link}"
+            text = _build_service_card_text(
+                name, total_gb, cached, sub_link, link_label,
+                from_cache=True, checked_at=cached.get('checked_at', '-')
             )
         else:
-            _finish(
+            text = (
                 f"🔹 {name}\n"
-                f"📦 حجم خریداری‌شده: {total_gb} گیگ\n\n"
+                f"📦 حجم سرویس: {total_gb} گیگابایت\n\n"
                 "⚠️ در حال حاضر امکان بررسی وضعیت این سرویس نیست، لطفاً کمی بعد دوباره امتحان کنید.\n\n"
                 f"🔗 {link_label} شما (این همیشه معتبره، حتی وقتی وضعیت لحظه‌ای در دسترس نیست):\n{sub_link}"
             )
+        _finish(text, markup=_service_card_markup(sub_id))
         return
-
-    remaining_gb, remaining_days = usage
-    if remaining_days is None:
-        days_text = "نامشخص"
-    elif remaining_days <= 0:
-        days_text = "منقضی شده ❌"
-    else:
-        days_text = f"{remaining_days} روز"
 
     # وضعیتِ همین لحظه رو کش می‌کنیم تا دفعه‌ی بعد اگه پنل جواب نداد، به‌جای هیچی
     # نشون دادن، آخرین وضعیتِ واقعاً موفق رو نشون بدیم.
-    service['last_usage'] = {
-        'remaining_gb': remaining_gb,
-        'remaining_days': remaining_days,
-        'checked_at': datetime.now().strftime('%Y-%m-%d %H:%M'),
-    }
+    service['last_status'] = dict(status, checked_at=datetime.now().strftime('%Y-%m-%d %H:%M'))
     user_data[user_id] = info
     save_user_id(user_id, user_data)
 
-    _finish(
-        f"🔹 {name}\n\n"
-        f"📦 حجم خریداری‌شده: {total_gb} گیگ\n"
-        f"📊 حجم باقی‌مانده: {remaining_gb:.2f} گیگ\n"
-        f"⏳ زمان باقی‌مانده: {days_text}\n\n"
-        f"🔗 {link_label}:\n{sub_link}"
+    text = _build_service_card_text(name, total_gb, status, sub_link, link_label)
+    _finish(text, markup=_service_card_markup(sub_id))
+
+
+def _build_my_services_view(user_id):
+    """متن + دکمه‌های لیست «اشتراک های من» رو می‌سازه (بدون فرستادن پیام)، تا هم
+    از هندلر پیام معمولی و هم از دکمه‌ی «بازگشت» روی کارت سرویس قابل استفاده باشه."""
+    user_data = load_user_data()
+    info = ensure_user(user_data, user_id)
+    save_user_id(user_id, user_data)
+    services = info.get('services', [])
+
+    if not services:
+        text = (
+            "📱 اشتراک های من\n\n"
+            "❌ شما در حال حاضر هیچ اشتراک فعالی ندارید.\n\n"
+            "🛒 برای تهیه سرویس از دکمه «خرید اشتراک 🛒» استفاده کنید."
+        )
+        return text, None
+
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    for service in services:
+        name = service.get('name', 'سرویس نامشخص')
+        gb = service.get('gb')
+        label = f"🔹 {name} ({gb} گیگ)" if gb else f"🔹 {name}"
+        sub_id = service.get('sub_id')
+        if sub_id:
+            markup.add(types.InlineKeyboardButton(label, callback_data=f"svc:{sub_id}"))
+
+    text = (
+        "📱 اشتراک های من\n\n"
+        f"📦 تعداد سرویس‌های فعال: {len(services)} عدد\n\n"
+        "روی هر سرویس بزنید تا حجم و زمان باقی‌مانده و لینک سابسکریپشنش را ببینید 👇"
     )
+    return text, markup
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'svc_back')
+def svc_back_callback(call):
+    bot.answer_callback_query(call.id)
+    user_id = str(call.from_user.id)
+    try:
+        text, markup = _build_my_services_view(user_id)
+    except Exception:
+        bot.send_message(call.message.chat.id, "⚠️ نمایش لیست اشتراک‌ها با خطا مواجه شد.")
+        return
+    try:
+        bot.edit_message_text(text, chat_id=call.message.chat.id, message_id=call.message.message_id, reply_markup=markup)
+    except Exception:
+        bot.send_message(call.message.chat.id, text, reply_markup=markup)
+
+
+def _find_user_service(user_id, sub_id):
+    user_data = load_user_data()
+    info = ensure_user(user_data, user_id)
+    service = next((s for s in info.get('services', []) if s.get('sub_id') == sub_id), None)
+    return user_data, info, service
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('svc_raw:'))
+def svc_raw_callback(call):
+    """«دریافت لینک تکی»: برخلاف لینک سابسکریپشن (که خودش به‌صورت خودکار آپدیت می‌شه)،
+    همه‌ی کانفیگ‌های خام و ثابت (vless://...، یکی برای هر inbound/پروتکل) رو مستقیم از
+    پنل می‌گیره — برای اپ‌هایی که سابسکریپشن رو پشتیبانی نمی‌کنن و باید کانفیگ تکی وارد بشه."""
+    sub_id = call.data.split(':', 1)[1]
+    user_id = str(call.from_user.id)
+    _, _, service = _find_user_service(user_id, sub_id)
+    if not service:
+        bot.answer_callback_query(call.id, "این سرویس پیدا نشد.", show_alert=True)
+        return
+    bot.answer_callback_query(call.id)
+
+    try:
+        raw_links = xui_get_client_sub_links(sub_id)
+    except XUIError:
+        raw_links = []
+
+    if not raw_links:
+        bot.send_message(
+            call.message.chat.id,
+            "⚠️ در حال حاضر گرفتن لینک‌های تکی ممکن نیست، لطفاً کمی بعد دوباره امتحان کنید."
+        )
+        return
+
+    header = f"🔗 لینک‌های تکی سرویس «{service.get('name', 'سرویس')}» ({len(raw_links)} کانفیگ):"
+    full_text = header + "\n\n" + "\n\n".join(raw_links)
+
+    if len(full_text) <= 3500:
+        bot.send_message(call.message.chat.id, full_text)
+    else:
+        # پیام تلگرام محدودیت طول داره؛ اگه همه‌ی کانفیگ‌ها با هم جا نشن، جدا جدا می‌فرستیم.
+        bot.send_message(call.message.chat.id, header)
+        for link in raw_links:
+            bot.send_message(call.message.chat.id, link)
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('svc_qr:'))
+def svc_qr_callback(call):
+    sub_id = call.data.split(':', 1)[1]
+    user_id = str(call.from_user.id)
+    _, _, service = _find_user_service(user_id, sub_id)
+    if not service:
+        bot.answer_callback_query(call.id, "این سرویس پیدا نشد.", show_alert=True)
+        return
+    bot.answer_callback_query(call.id)
+
+    if not QRCODE_AVAILABLE:
+        bot.send_message(
+            call.message.chat.id,
+            "⚠️ کتابخونه‌ی qrcode یا Pillow روی سرور نصب نیست. لطفاً روی سرور دستور "
+            "`pip install qrcode Pillow` (یا `pip install -r requirements.txt`) رو اجرا و ربات رو ری‌استارت کن."
+        )
+        return
+
+    sub_link = service.get('sub_link')
+    if not sub_link or service.get('sub_link_is_raw'):
+        try:
+            sub_link = xui_get_subscription_link(sub_id)
+        except XUIError:
+            sub_link = None
+
+    if not sub_link:
+        bot.send_message(call.message.chat.id, "⚠️ لینک سابسکریپشن هنوز آماده نیست، امکان ساخت QR Code نیست.")
+        return
+
+    try:
+        img = qrcode.make(sub_link)
+        buf = io.BytesIO()
+        img.save(buf, format='PNG')
+        buf.seek(0)
+        buf.name = 'qrcode.png'
+        bot.send_photo(call.message.chat.id, buf, caption=f"📱 QR Code سرویس «{service.get('name', 'سرویس')}»")
+    except Exception as e:
+        bot.send_message(call.message.chat.id, f"⚠️ ساخت QR Code با خطا مواجه شد: {e}")
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('svc_rename:'))
+def svc_rename_callback(call):
+    sub_id = call.data.split(':', 1)[1]
+    user_id = str(call.from_user.id)
+    _, _, service = _find_user_service(user_id, sub_id)
+    if not service:
+        bot.answer_callback_query(call.id, "این سرویس پیدا نشد.", show_alert=True)
+        return
+    bot.answer_callback_query(call.id)
+    msg = bot.send_message(
+        call.message.chat.id,
+        f"✏️ اسم جدید برای سرویس «{service.get('name', 'سرویس')}» را بفرستید:"
+    )
+    bot.register_next_step_handler(msg, process_service_rename, user_id, sub_id)
+
+
+def process_service_rename(message, user_id, sub_id):
+    new_name = " ".join((message.text or "").strip().split())
+    if not new_name:
+        bot.send_message(message.chat.id, "❌ اسم نامعتبر است. تغییر اسم لغو شد.")
+        return
+    new_name = new_name[:30]
+
+    user_data, info, service = _find_user_service(user_id, sub_id)
+    if not service:
+        bot.send_message(message.chat.id, "❌ این سرویس دیگر پیدا نشد.")
+        return
+
+    old_email = service.get('xui_email')
+    if not old_email:
+        # سرویس قدیمی که اصلاً به پنل X-UI وصل نیست؛ فقط اسم محلی رو عوض می‌کنیم.
+        service['name'] = new_name
+        user_data[user_id] = info
+        save_user_id(user_id, user_data)
+        bot.send_message(message.chat.id, f"✅ اسم سرویس به «{new_name}» تغییر کرد.")
+        return
+
+    loading_msg = bot.send_message(message.chat.id, "⏳")
+    total_gb = service.get('gb', 0)
+    new_email = _build_xui_email(new_name, user_id)
+
+    try:
+        try:
+            xui_rename_client(old_email, new_email, sub_id, total_gb, comment=str(user_id))
+        except XUIError as e:
+            if 'email' in str(e).lower() and ('use' in str(e).lower() or 'exist' in str(e).lower()):
+                # این اسم (روی این user_id) قبلاً یه‌جای دیگه استفاده شده؛ یه پسوند کوتاه اضافه می‌کنیم.
+                alt_email = f"{new_email}-{sub_id[:4]}"
+                xui_rename_client(old_email, alt_email, sub_id, total_gb, comment=str(user_id))
+                new_email = alt_email
+            else:
+                raise
+    except XUIError as e:
+        text = f"❌ تغییر اسم روی پنل X-UI ناموفق بود: {e}\nاسم سرویس تغییر نکرد."
+        try:
+            bot.edit_message_text(text, chat_id=loading_msg.chat.id, message_id=loading_msg.message_id)
+        except Exception:
+            bot.send_message(message.chat.id, text)
+        return
+
+    service['name'] = new_name
+    service['xui_email'] = new_email
+    # چون آدرس/پنل تغییر کرده، کش وضعیت قبلی دیگه به این ایمیل مربوط نیست.
+    service.pop('last_status', None)
+    user_data[user_id] = info
+    save_user_id(user_id, user_data)
+
+    text = (
+        f"✅ اسم سرویس به «{new_name}» تغییر کرد (هم توی ربات، هم روی پنل X-UI).\n\n"
+        "⚠️ توجه: به‌خاطر نحوه‌ی کار خودِ پنل X-UI، شمارنده‌ی «حجم مصرفی» این سرویس بعد از "
+        "تغییر اسم از نو صفر می‌شه (انگار تازه شروع کردید) — ولی حجم کل و تاریخ انقضا "
+        "کاملاً دست‌نخورده می‌مونن."
+    )
+    try:
+        bot.edit_message_text(text, chat_id=loading_msg.chat.id, message_id=loading_msg.message_id)
+    except Exception:
+        bot.send_message(message.chat.id, text)
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('svc_renew:'))
+def svc_renew_callback(call):
+    sub_id = call.data.split(':', 1)[1]
+    user_id = str(call.from_user.id)
+    _, _, service = _find_user_service(user_id, sub_id)
+    if not service:
+        bot.answer_callback_query(call.id, "این سرویس پیدا نشد.", show_alert=True)
+        return
+    if not service.get('xui_email'):
+        bot.answer_callback_query(
+            call.id,
+            "این سرویس قدیمی به پنل وصل نیست و قابل تمدید خودکار نیست؛ لطفاً با پشتیبانی تماس بگیرید.",
+            show_alert=True
+        )
+        return
+    bot.answer_callback_query(call.id)
+
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    for key, pkg in PACKAGES.items():
+        markup.add(types.InlineKeyboardButton(
+            f"{pkg['icon']} {pkg['label']} — {pkg['price']:,} تومان",
+            callback_data=f"confirm_renew:{sub_id}:{key}"
+        ))
+    markup.add(types.InlineKeyboardButton("❌ انصراف", callback_data="cancel_renew"))
+    bot.send_message(
+        call.message.chat.id,
+        f"🔄 تمدید سرویس «{service.get('name', 'سرویس')}»\n\n"
+        "توجه: تمدید، حجم/انقضای این سرویس رو با بسته‌ی جدید جایگزین می‌کنه (نه اینکه بهش اضافه بشه).\n\n"
+        "بسته‌ی جدید را انتخاب کنید:",
+        reply_markup=markup
+    )
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'cancel_renew')
+def cancel_renew_callback(call):
+    bot.answer_callback_query(call.id)
+    # پیام انتخاب بسته‌ی تمدید رو حذف می‌کنیم تا کاربر نتونه دوباره روی دکمه‌هاش بزنه.
+    try:
+        bot.delete_message(call.message.chat.id, call.message.message_id)
+    except Exception:
+        pass
+    bot.send_message(call.message.chat.id, '🚫 تمدید لغو شد. هیچ مبلغی از حساب شما کسر نشد.')
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('confirm_renew:'))
+def confirm_renew_callback(call):
+    _, sub_id, package_key = call.data.split(':', 2)
+    package = PACKAGES.get(package_key)
+    if not package:
+        bot.answer_callback_query(call.id, "بسته مورد نظر یافت نشد.", show_alert=True)
+        return
+
+    user_id = str(call.from_user.id)
+    user_data, info, service = _find_user_service(user_id, sub_id)
+    if not service or not service.get('xui_email'):
+        bot.answer_callback_query(call.id, "این سرویس پیدا نشد.", show_alert=True)
+        return
+
+    balance = int(info.get('balance', 0))
+    price = package['price']
+    if balance < price:
+        bot.answer_callback_query(call.id)
+        bot.send_message(
+            call.message.chat.id,
+            f"❌ موجودی کیف پول شما کافی نیست.\n\n💰 موجودی فعلی: {balance:,} تومان\n💳 قیمت این بسته: {price:,} تومان"
+        )
+        return
+
+    bot.answer_callback_query(call.id)
+    # پیام انتخاب بسته‌ی تمدید رو حذف می‌کنیم تا کاربر نتونه دوباره روی یکی از بسته‌ها بزنه.
+    try:
+        bot.delete_message(call.message.chat.id, call.message.message_id)
+    except Exception:
+        pass
+    loading_msg = bot.send_message(call.message.chat.id, "⏳")
+
+    try:
+        xui_renew_service(service['xui_email'], sub_id, package['gb'], expiry_days=30, comment=str(user_id))
+    except XUIError as e:
+        try:
+            bot.edit_message_text(
+                f"❌ تمدید سرویس ناموفق بود؛ هیچ مبلغی کسر نشد.\nجزئیات: {e}",
+                chat_id=loading_msg.chat.id, message_id=loading_msg.message_id
+            )
+        except Exception:
+            bot.send_message(call.message.chat.id, f"❌ تمدید سرویس ناموفق بود؛ هیچ مبلغی کسر نشد.\nجزئیات: {e}")
+        return
+
+    new_balance = balance - price
+    info['balance'] = new_balance
+    service['gb'] = package['gb']
+    service['package_label'] = package['label']
+    # کش وضعیت قبلی دیگه معتبر نیست چون حجم/تاریخ انقضا عوض شده.
+    service.pop('last_status', None)
+    user_data[user_id] = info
+    save_user_id(user_id, user_data)
+
+    text = (
+        f"✅ سرویس «{service.get('name', 'سرویس')}» با موفقیت تمدید شد!\n\n"
+        f"📦 حجم جدید: {package['gb']} گیگ (یک ماهه)\n"
+        f"💸 مبلغ کسر شده: {price:,} تومان\n"
+        f"💹 موجودی جدید: {new_balance:,} تومان"
+    )
+    try:
+        bot.edit_message_text(text, chat_id=loading_msg.chat.id, message_id=loading_msg.message_id)
+    except Exception:
+        bot.send_message(call.message.chat.id, text)
 
 
 @bot.callback_query_handler(func=lambda call: True)
 def handle_callback_query(call):
     try:
         # این هندلرها با هندلرهای اختصاصی خودشان مدیریت می‌شوند
-        if (call.data in ('send_fish', 'set_discount', 'cancel_buy')
+        if (call.data in ('send_fish', 'set_discount', 'cancel_buy', 'cancel_renew')
                 or call.data.startswith('buy_package:')
                 or call.data.startswith('confirm_buy:')
-                or call.data.startswith('svc:')):
+                or call.data.startswith('confirm_renew:')
+                or call.data.startswith('svc:')
+                or call.data.startswith('svc_')):
             return
 
         callback_data = call.data.split(':')
@@ -1283,7 +1838,14 @@ def handle_callback_query(call):
                 info['services'] = services
                 user_data[member_id] = info
                 save_user_id(member_id, user_data)
-                bot.answer_callback_query(call.id, text=f"سرویس «{removed.get('name', 'سرویس')}» حذف شد.")
+
+                # همون کلاینت رو از روی پنل X-UI هم پاک می‌کنیم تا سرویس واقعاً برای
+                # کاربر قطع بشه، نه فقط از رکورد محلی حذف بشه.
+                xui_ok, xui_msg = xui_delete_client(removed.get('xui_email'))
+                result_text = f"سرویس «{removed.get('name', 'سرویس')}» حذف شد. {xui_msg}"
+                if not xui_ok:
+                    result_text += " ⚠️ لطفاً دستی از خودِ پنل X-UI هم بررسی/حذفش کن."
+                bot.answer_callback_query(call.id, text=result_text, show_alert=True)
             else:
                 bot.answer_callback_query(call.id, text='سرویس یافت نشد.')
 
@@ -1459,42 +2021,8 @@ def bot_message(message):
 
         elif message.text == 'اشتراک های من 📱':
             try:
-                user_data = load_user_data()
-
-                user_id = str(message.from_user.id)
-
-                info = ensure_user(user_data, user_id)
-                save_user_id(user_id, user_data)
-
-                services = info.get('services', [])
-
-                if not services:
-                    bot.send_message(
-                        message.chat.id,
-                        "📱 اشتراک های من\n\n"
-                        "❌ شما در حال حاضر هیچ اشتراک فعالی ندارید.\n\n"
-                        "🛒 برای تهیه سرویس از دکمه «خرید اشتراک 🛒» استفاده کنید."
-                    )
-                else:
-                    # این لیست هیچ درخواستی به پنل نمی‌زنه (فقط از روی دیتای محلی ساخته می‌شه)،
-                    # پس همیشه سریع میاد بالا؛ جزئیات هر سرویس فقط وقتی خودِ همون دکمه زده بشه
-                    # از پنل گرفته می‌شه (سبک‌تر و سریع‌تر از گرفتن وضعیتِ همه‌ی سرویس‌ها یکجا).
-                    markup = types.InlineKeyboardMarkup(row_width=1)
-                    for service in services:
-                        name = service.get('name', 'سرویس نامشخص')
-                        gb = service.get('gb')
-                        label = f"🔹 {name} ({gb} گیگ)" if gb else f"🔹 {name}"
-                        sub_id = service.get('sub_id')
-                        if sub_id:
-                            markup.add(types.InlineKeyboardButton(label, callback_data=f"svc:{sub_id}"))
-
-                    bot.send_message(
-                        message.chat.id,
-                        "📱 اشتراک های من\n\n"
-                        f"📦 تعداد سرویس‌های فعال: {len(services)} عدد\n\n"
-                        "روی هر سرویس بزنید تا حجم و زمان باقی‌مانده و لینک سابسکریپشنش را ببینید 👇",
-                        reply_markup=markup
-                    )
+                text, markup = _build_my_services_view(str(message.from_user.id))
+                bot.send_message(message.chat.id, text, reply_markup=markup)
             except Exception as e:
                 # هر اتفاق غیرمنتظره‌ای که بیفته، حداقل یک پیام به کاربر می‌رسه به‌جای سکوت کامل
                 try:
