@@ -9,11 +9,25 @@ from flask import (
     url_for, session, flash, Response, abort
 )
 
+# ============================ تنظیمات ============================
+# توکن باید دقیقاً همان توکن ربات تلگرام باشد (bot.py) تا پیام‌های تایید/رد
+# برای کاربر ارسال شوند و عکس فیش‌ها قابل نمایش باشند.
+# پیشنهاد می‌شود در استفاده‌ی واقعی/سرور، این مقادیر را به‌جای هاردکد،
+# از متغیرهای محیطی (Environment Variables) بخوانید.
 TOKEN = os.environ.get('ZEROTRACE_BOT_TOKEN', '8809838645:AAF-Z8l271aFwVoXiFr2a-IPgFbCAOZati8')
-ADMIN_PASSWORD = os.environ.get('ZEROTRACE_ADMIN_PASSWORD', 'O7Ilg0$Nx|43~h<O.5_D6}/0oez4')
+ADMIN_PASSWORD = os.environ.get('ZEROTRACE_ADMIN_PASSWORD', '2233')
 SECRET_KEY = os.environ.get('ZEROTRACE_SECRET_KEY', 'zerotrace-panel-secret-key-change-me')
 
+# اتصال به پنل X-UI (دقیقاً همون تنظیمات bot.py) — لازمه تا وقتی از پنل ادمین
+# سرویس یک کاربر حذف می‌شه، همون کلاینت واقعاً از روی پنل X-UI هم پاک بشه؛
+# وگرنه فقط از رکوردهای محلی (JSON) حذف می‌شد ولی سرویس همچنان روی پنل و برای
+# کاربر فعال می‌موند.
+XUI_BASE_URL = os.environ.get('XUI_BASE_URL', 'https://shop.afrashopesfahan.ir:8080/5QC8oRqYd1XSAk7yet').rstrip('/')
+XUI_API_TOKEN = os.environ.get('XUI_API_TOKEN', 'FPaM2cwJvFKVoo35vwnBAKB5tj1R8HFnQRDzwvOaRSCPctBv')
 
+# باید دقیقاً همان پوشه‌ی دیتای ربات باشد. پیش‌فرض: پوشه‌ی "data" کنار پوشه‌ی project
+# (هم‌سطح با telegram_bot و admin_panel) — بر اساس محل خودِ فایل app.py محاسبه می‌شود،
+# نه محل اجرای دستور، پس فرقی نمی‌کند از کجا اجراش کنی.
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.environ.get('ZEROTRACE_DATA_DIR') or os.path.join(_PROJECT_ROOT, 'data')
 USER_DATA_FILE = os.path.join(DATA_DIR, 'user_data.txt')
@@ -101,6 +115,41 @@ def send_telegram_message(chat_id, text):
         return bool(data.get('ok'))
     except (requests.RequestException, ValueError):
         return False
+
+
+_xui_session = requests.Session()
+_xui_session.headers.update({
+    'Authorization': f'Bearer {XUI_API_TOKEN}',
+    'Content-Type': 'application/json',
+})
+
+
+def xui_delete_client(email):
+    """کلاینت با این ایمیل رو از تمام inbound های پنل X-UI حذف می‌کند
+    (POST /panel/api/clients/del/{email}?keepTraffic=0). خروجی: (success: bool, message: str).
+    اگه email اصلاً ست نشده باشه (سرویس‌های خیلی قدیمی که هیچ‌وقت به پنل وصل نبودن)،
+    مستقیم (True, ...) برمی‌گردونه چون چیزی برای حذف روی پنل وجود نداره."""
+    if not email:
+        return True, "این سرویس اصلاً روی پنل X-UI ثبت نشده بود (فقط رکورد محلی حذف شد)."
+
+    url = f"{XUI_BASE_URL}/panel/api/clients/del/{email}"
+    try:
+        resp = _xui_session.post(url, params={'keepTraffic': 0}, timeout=20)
+    except requests.RequestException as e:
+        return False, f"ارتباط با پنل X-UI برقرار نشد: {e}"
+
+    if resp.status_code in (401, 403):
+        return False, "توکن API پنل X-UI نامعتبر است یا غیرفعال شده."
+
+    try:
+        data = resp.json()
+    except ValueError:
+        return False, f"پاسخ پنل X-UI قابل خواندن نبود (HTTP {resp.status_code})."
+
+    if not data.get('success', False):
+        return False, data.get('msg') or 'پنل X-UI حذف را رد کرد (کلاینت شاید از قبل حذف شده بود).'
+
+    return True, "روی پنل X-UI هم حذف شد."
 
 
 # ============================ ورود / خروج ============================
@@ -294,7 +343,19 @@ def remove_service(user_id, index):
         info['services'] = services
         user_data[user_id] = info
         save_user_data(user_data)
-        flash(f"سرویس «{removed.get('name', 'سرویس')}» حذف شد.", 'success')
+
+        # همون کلاینت رو از روی پنل X-UI هم پاک می‌کنیم تا سرویس واقعاً برای کاربر
+        # قطع بشه، نه فقط از لیست محلی حذف بشه.
+        xui_ok, xui_msg = xui_delete_client(removed.get('xui_email'))
+
+        if xui_ok:
+            flash(f"سرویس «{removed.get('name', 'سرویس')}» حذف شد. {xui_msg}", 'success')
+        else:
+            flash(
+                f"سرویس «{removed.get('name', 'سرویس')}» از رکورد محلی حذف شد، ولی حذف روی "
+                f"پنل X-UI ناموفق بود: {xui_msg} — لطفاً دستی از خودِ پنل X-UI هم حذفش کن.",
+                'error'
+            )
     else:
         flash('سرویس یافت نشد.', 'error')
 

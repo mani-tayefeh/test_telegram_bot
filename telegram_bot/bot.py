@@ -4,11 +4,19 @@ import random
 import os
 import json
 import uuid
+import requests
+import time
+from urllib.parse import urlparse
 from datetime import datetime
 
 
 TOKEN = '8809838645:AAF-Z8l271aFwVoXiFr2a-IPgFbCAOZati8'
-bot = telebot.TeleBot(TOKEN)
+bot = telebot.TeleBot(TOKEN, num_threads=25)
+
+# نشونه‌ی نسخه، فقط برای اینکه بشه سریع مطمئن شد پروسه‌ای که الان روی سرور اجرا شده
+# واقعاً همین فایل جدیده، نه یک نسخه‌ی قدیمی که هنوز زنده مونده.
+BOT_CODE_VERSION = "2026-07-08-v3-hourglass-cache-fastfallback-name+id"
+print(f"[bot.py] در حال اجرا با نسخه‌ی کد: {BOT_CODE_VERSION}")
 
 # کاراکتر نامرئی برای اصلاح جهت نمایش اعداد داخل متن فارسی (جلوگیری از چسبیدن به چپ)
 RLM = '\u200f'
@@ -34,11 +42,360 @@ def ensure_data_dir():
 
 #=====================بسته‌های اشتراک==================
 PACKAGES = {
-    '25gb': {'icon': '📦', 'label': '25 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 90000},
-    '50gb': {'icon': '📦', 'label': '50 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 175000},
-    '75gb': {'icon': '🚀', 'label': '75 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 265000},
-    '100gb': {'icon': '🚀', 'label': '100 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 320000},
+    '25gb': {'icon': '📦', 'label': '25 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 90000, 'gb': 25},
+    '50gb': {'icon': '📦', 'label': '50 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 175000, 'gb': 50},
+    '75gb': {'icon': '🚀', 'label': '75 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 265000, 'gb': 75},
+    '100gb': {'icon': '🚀', 'label': '100 گیگ 1 ماهه بدون محدودیت کاربر', 'price': 320000, 'gb': 100},
 }
+
+#=====================اتصال به پنل X-UI (فقط API Token - بدون کوکی/سشن)==================
+# احراز هویت کاملاً بر پایه API Token پنل 3x-ui است (Settings → Security → API Token).
+# هیچ لاگین یوزرنیم/پسورد و هیچ کوکی/سشنی استفاده نمی‌شود.
+# ⚠️ توکن زیر یک‌بار به‌صورت متن ساده در چت فرستاده شد؛ توصیه می‌شود از پنل
+# (Settings → Security → API Token) یک توکن جدید بسازی، همین یکی را غیرفعال/حذف کنی،
+# و توکن جدید را از طریق متغیر محیطی XUI_API_TOKEN ست کنی (به‌جای هاردکد کردن در کد).
+XUI_BASE_URL = os.environ.get('XUI_BASE_URL', 'https://shop.afrashopesfahan.ir:8080/5QC8oRqYd1XSAk7yet').rstrip('/')
+XUI_API_TOKEN = os.environ.get('XUI_API_TOKEN', 'FPaM2cwJvFKVoo35vwnBAKB5tj1R8HFnQRDzwvOaRSCPctBv')
+
+# پروتکل‌هایی که پنل برایشان به‌صورت خودکار (سمت سرور) سکرت (UUID/Password/Auth) می‌سازد
+# و بنابراین برای bulkCreate مناسب‌اند. inbound‌های بدون کلاینت (مثل wireguard/http/socks)
+# عمداً کنار گذاشته می‌شوند چون اصلاً entry کلاینت معنا ندارد.
+XUI_CLIENT_PROTOCOLS = {'vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria'}
+
+
+class XUIError(Exception):
+    """خطای مربوط به ارتباط یا عملیات روی پنل X-UI."""
+    pass
+
+
+_xui_session = requests.Session()
+_xui_session.headers.update({
+    'Authorization': f'Bearer {XUI_API_TOKEN}',
+    'Content-Type': 'application/json',
+})
+
+
+def xui_request(method, path, timeout=30, **kwargs):
+    """یک درخواست به پنل با API Token می‌فرستد (بدون کوکی/سشن).
+    در صورت خطای شبکه/JSON نامعتبر/success=false، XUIError پرتاب می‌شود.
+    timeout پیش‌فرض ۲۰ ثانیه است؛ برای عملیات‌های سنگین (مثل bulkCreate که در پایان
+    یک بار Xray را ری‌استارت می‌کند) باید timeout بزرگ‌تری پاس داده شود."""
+    url = f"{XUI_BASE_URL}{path}"
+    try:
+        resp = _xui_session.request(method, url, timeout=timeout, **kwargs)
+    except requests.exceptions.Timeout:
+        raise XUIError(
+            f"پنل در بازه‌ی {timeout} ثانیه پاسخ نداد (Timeout). ممکن است عملیات هنوز روی سرور "
+            "در حال انجام باشد (مثلاً ری‌استارت Xray)؛ چند لحظه بعد وضعیت را از پنل چک کنید."
+        )
+    except requests.RequestException as e:
+        raise XUIError(f"ارتباط با پنل برقرار نشد: {e}")
+
+    if resp.status_code in (401, 403):
+        raise XUIError("توکن API نامعتبر است یا غیرفعال شده. لطفاً یک توکن جدید از پنل بسازید.")
+
+    try:
+        data = resp.json()
+    except ValueError:
+        raise XUIError(f"پاسخ پنل قابل خواندن نبود (HTTP {resp.status_code}).")
+
+    if not data.get('success', False):
+        raise XUIError(data.get('msg') or 'خطای نامشخص از پنل')
+
+    return data.get('obj')
+
+
+def xui_request_retrying(method, path, timeout=30, retries=3, retry_delay=5, **kwargs):
+    """مثل xui_request ولی اگر پنل موقتاً پاسخ نداد (مثلاً درست بعد از bulkCreate که
+    Xray را ری‌استارت کرده و پنل چند ثانیه سنگین/کند است)، چند بار با فاصله دوباره
+    تلاش می‌کند به‌جای اینکه با اولین Timeout فوراً شکست بخورد."""
+    last_err = None
+    for attempt in range(retries):
+        try:
+            return xui_request(method, path, timeout=timeout, **kwargs)
+        except XUIError as e:
+            last_err = e
+            if attempt < retries - 1:
+                time.sleep(retry_delay)
+    raise last_err
+
+
+def xui_get_client_traffic(email):
+    """وضعیت یک کلاینت مشخص (بر اساس ایمیل) را می‌گیرد.
+    نکته‌ی مهم: endpoint قبلی که اینجا استفاده می‌شد (/panel/api/inbounds/getClientTraffics/{email})
+    اصلاً روی پنل وجود نداشت (طبق مستندات رسمی API که فرستادی) — برای همین همیشه خطا
+    می‌داد و کد مجبور می‌شد به روش سنگین (لیست کامل inbound ها) بیفتد. endpoint درستِ
+    تک‌کلاینت طبق مستندات همین «/panel/api/clients/traffic/{email}» است.
+    این endpoint فقط مخصوص همین یک کلاینته، پس خیلی سبک‌تر و سریع‌تر از گرفتن کل
+    لیست inbound ها + clientStats همه‌ی کاربرهاست. اگر خطا بدهد یا جواب نداشته باشد
+    (XUIError پرتاب می‌کنه) تا بشه تشخیص داد «این endpoint واقعاً خطا داد» از
+    «این endpoint جواب داد ولی همچین کلاینتی توش نبود».
+    timeout عمداً کوتاهه (۱۰ ثانیه، نه ۱۵) چون این تابع توی مسیر تعاملی «روی سرویس زد
+    کاربر» صدا زده می‌شه و اگه پنل واقعاً کند/شلوغه، بهتره زودتر شکست بخوره و به
+    fallback (یا کش) بره تا این‌که کاربر معطل یک timeout طولانی بمونه."""
+    result = xui_request('GET', f'/panel/api/clients/traffic/{email}', timeout=10)
+    if isinstance(result, list):
+        return result[0] if result else None
+    return result
+
+
+def xui_get_client_sub_links(sub_id):
+    """لینک‌های واقعی و آماده‌ی همین کلاینت را مستقیماً از پنل می‌گیرد
+    (GET /panel/api/clients/subLinks/{subId}) — دقیقاً همون چیزی که دکمه‌ی
+    «Copy URL» توی خودِ پنل کپی می‌کنه. برخلاف xui_get_subscription_link (که آدرس
+    سابسکریپشن رو با حدس زدن دامنه/پورت/مسیر از تنظیمات پنل می‌سازه)، این تابع
+    نیازی به هیچ حدسی نداره چون خودِ پنل لینک‌های نهایی رو برمی‌گردونه؛ برای همین
+    به‌عنوان روش پشتیبان (وقتی ساختن آدرس سابسکریپشن دستی شکست بخوره) قابل‌اعتمادتره.
+    خروجی: لیست رشته (هر پروتکل یک لینک: vless://, vmess://, ...) یا لیست خالی."""
+    result = xui_request('GET', f'/panel/api/clients/subLinks/{sub_id}', timeout=15)
+    return result if isinstance(result, list) else []
+
+
+def _usage_from_traffic(traffic, total_gb):
+    """معادلِ _compute_service_usage ولی برای خروجیِ getClientTraffics (یک کلاینت،
+    نه کل inbound ها). خروجی: (حجم باقی‌مانده به گیگ, روزهای باقی‌مانده یا None) یا None."""
+    if not traffic:
+        return None
+
+    used_bytes = int(traffic.get('up', 0)) + int(traffic.get('down', 0))
+    total_bytes = total_gb * 1024 * 1024 * 1024
+    remaining_bytes = max(total_bytes - used_bytes, 0)
+    remaining_gb = remaining_bytes / (1024 * 1024 * 1024)
+
+    expiry_ms = traffic.get('expiryTime')
+    if expiry_ms:
+        remaining_ms = expiry_ms - int(datetime.now().timestamp() * 1000)
+        remaining_days = max(int(remaining_ms / 86400000), 0)
+    else:
+        remaining_days = None
+
+    return remaining_gb, remaining_days
+
+
+def xui_list_inbounds():
+    """لیست کامل inbound ها همراه با clientStats (برای محاسبه‌ی مصرف/انقضا).
+    این endpoint نسبتاً سنگین است (کل inbound ها + همه‌ی clientStats)، به‌خصوص
+    درست بعد از یک bulkCreate که Xray تازه ری‌استارت شده؛ به همین خاطر timeout
+    بزرگ‌تر و چند تلاش مجدد دارد. برای مسیرهای پس‌زمینه/ادمین (نه تعاملی) استفاده کن؛
+    برای وضعیت لحظه‌ای سرویس یک کاربر از xui_list_inbounds_fast استفاده کن."""
+    return xui_request_retrying('GET', '/panel/api/inbounds/list', timeout=30, retries=3, retry_delay=5) or []
+
+
+def xui_list_inbounds_fast():
+    """نسخه‌ی سبک‌تر xui_list_inbounds، فقط برای مسیر تعاملیِ «کاربر روی سرویسش زد».
+    قبلاً همین fallback با ۳ تلاش و ۳۰ ثانیه timeout (و ۵ ثانیه فاصله بین تلاش‌ها)
+    اجرا می‌شد که در بدترین حالت تا ~۱۰۰ ثانیه طول می‌کشید و کاربر رو برای همیشه
+    منتظر نگه می‌داشت. اینجا فقط یک تلاش با timeout معقول انجام می‌شه؛ اگه همین‌جا هم
+    شکست خورد، تابع صدازننده (xui_get_service_usage) به‌جای تلاش بیشتر، بلافاصله
+    خطا برمی‌گردونه تا کد بالادستی بتونه فوراً آخرین وضعیت شناخته‌شده (کش‌شده) رو نشون بده."""
+    return xui_request('GET', '/panel/api/inbounds/list', timeout=15) or []
+
+
+def xui_get_client_inbound_ids():
+    """شناسه‌ی inbound هایی که ساخت کلاینت روی آن‌ها معنا دارد (بر اساس پروتکل)،
+    با استفاده از سبک‌ترین اندپوینت (options) که فقط برای dropdown/picker طراحی شده."""
+    options = xui_request_retrying('GET', '/panel/api/inbounds/options', timeout=30, retries=3, retry_delay=5) or []
+    return [
+        opt['id'] for opt in options
+        if opt.get('protocol') in XUI_CLIENT_PROTOCOLS
+    ]
+
+
+def _sanitize_xui_label(name):
+    """اسمی که کاربر برای سرویسش انتخاب کرده رو برای استفاده در شناسه‌ی کلاینت پنل آماده می‌کنه:
+    فاصله‌های تکراری رو جمع می‌کنه و طولش رو محدود می‌کنه تا هم روی پنل تمیز دیده بشه
+    و هم به مشکلی برنخوریم (طول خیلی زیاد و ...)."""
+    cleaned = " ".join((name or "").strip().split())
+    return cleaned[:30] if cleaned else "کاربر"
+
+
+def _build_xui_email(service_name, user_id):
+    """اسمی که روی پنل (فیلد email/بولک) دیده می‌شه رو می‌سازه: اسمی که کاربر برای
+    سرویسش انتخاب کرده + آیدی عددی خودش (مثلاً «گوشی من-8357529225»)، تا هم روی
+    پنل قابل تشخیص/جست‌وجو باشه (بدون باز کردن جزئیات کلاینت) و هم یکتا بودنش با
+    احتمال خیلی بیشتری تضمین بشه. آیدی عددی همچنان جدا توی فیلد comment هم ذخیره
+    می‌شه (برای جست‌وجوی دقیق توسط /recover)."""
+    return f"{_sanitize_xui_label(service_name)}-{user_id}"
+
+
+def xui_create_service(email, sub_id, total_gb, expiry_days, comment=""):
+    """یک کلاینت با ایمیل/subId مشترک می‌سازد و آن را در یک درخواست واحد
+    (POST /panel/api/clients/bulkCreate) به همه‌ی inbound های پشتیبانی‌شده متصل می‌کند.
+    سکرت هر پروتکل (UUID/Password/Auth) توسط خودِ پنل به‌صورت خودکار تولید می‌شود.
+    از این به بعد `email` دقیقاً همون اسمیه که کاربر برای سرویسش انتخاب کرده (بدون
+    پیشوند آیدی عددی)، و `comment` آیدی عددی کاربر رو نگه می‌داره. چون email باید روی
+    کل پنل یکتا باشه، اگه دو نفر اسم یکسانی برای سرویسشون بذارن، اولین بار با همون
+    اسم ساخته می‌شه ولی اگه پنل به‌خاطر تکراری بودن رد کرد، خودکار با یک پسوند کوتاه
+    (بخشی از sub_id) دوباره تلاش می‌کنه — در این حالت اسم نمایشی روی پنل کمی فرق
+    می‌کنه ولی خرید کاربر از دست نمی‌ره.
+    اگر ساخت روی هیچ inbound ای موفق نشد، XUIError پرتاب می‌شود و موجودی کاربر
+    توسط تابع فراخواننده دست‌نخورده باقی می‌ماند. در موفقیت، ایمیلِ نهاییِ واقعاً
+    استفاده‌شده (که ممکنه با ورودی فرق کرده باشه) برگردونده می‌شه."""
+    inbound_ids = xui_get_client_inbound_ids()
+    if not inbound_ids:
+        raise XUIError("هیچ inbound قابل استفاده‌ای روی پنل پیدا نشد.")
+
+    total_bytes = int(total_gb * 1024 * 1024 * 1024)
+    expiry_ms = int((datetime.now().timestamp() + expiry_days * 86400) * 1000)
+
+    def _attempt(use_email):
+        client = {
+            "email": use_email,
+            "comment": comment,
+            "enable": True,
+            "expiryTime": expiry_ms,
+            "limitIp": 0,
+            "totalGB": total_bytes,
+            "subId": sub_id,
+            "tgId": 0,
+            "reset": 0,
+            "security": "auto",
+        }
+        payload = [{"client": client, "inboundIds": inbound_ids}]
+        # timeout بزرگ‌تر چون این endpoint در پایان یک بار Xray را ری‌استارت می‌کند
+        result = xui_request('POST', '/panel/api/clients/bulkCreate', json=payload, timeout=60) or {}
+        created = result.get('created', 0) if isinstance(result, dict) else 0
+        if created:
+            return True, None
+        skipped = result.get('skipped', []) if isinstance(result, dict) else []
+        reason = skipped[0].get('reason') if skipped else None
+        return False, reason
+
+    ok, reason = _attempt(email)
+    if ok:
+        return email
+
+    if reason and 'email' in reason.lower() and ('use' in reason.lower() or 'exist' in reason.lower()):
+        # اسم روی پنل قبلاً توسط یه کاربر دیگه گرفته شده؛ یه پسوند کوتاه و ثابت
+        # (۴ کاراکتر از subId خودِ همین سرویس) اضافه می‌کنیم و دوباره امتحان می‌کنیم.
+        alt_email = f"{email}-{sub_id[:4]}"
+        ok2, reason2 = _attempt(alt_email)
+        if ok2:
+            return alt_email
+        raise XUIError(reason2 or reason or "سرویس روی هیچ‌کدام از inbound های پنل ساخته نشد.")
+
+    raise XUIError(reason or "سرویس روی هیچ‌کدام از inbound های پنل ساخته نشد.")
+
+
+def xui_client_exists(email):
+    """بررسی می‌کند آیا کلاینتی با این ایمیل واقعاً روی پنل ساخته شده است.
+    برای وقتی لازم است که درخواست bulkCreate با Timeout مواجه شده ولی خودِ عملیات
+    ممکن است روی سرور موفق شده باشد (مثلاً چون bulkCreate در پایان یک بار Xray را
+    ری‌استارت می‌کند و این کار گاهی از مهلت درخواست طولانی‌تر می‌شود)."""
+    try:
+        inbounds = xui_list_inbounds()
+    except XUIError:
+        return False
+    for inbound in inbounds:
+        for stat in (inbound.get('clientStats') or []):
+            if stat.get('email') == email:
+                return True
+    return False
+
+
+_xui_sub_settings_cache = None
+_xui_sub_settings_cache_time = 0
+_XUI_SUB_SETTINGS_TTL = 3600  # یک ساعت — تنظیمات Subscription پنل عملاً تقریباً هیچ‌وقت عوض نمی‌شه
+
+
+def xui_get_subscription_settings():
+    """تنظیمات Subscription پنل رو می‌گیره و به مدت ۱ ساعت کش می‌کنه.
+    قبلاً این تنظیمات با ۳ بار تلاش و timeout سی‌ثانیه‌ای، در *هر خرید* دوباره گرفته
+    می‌شد که یکی از دلایل اصلی کند شدن فرآیند خرید بود؛ با کش کردن، این تماس عملاً
+    فقط یک‌بار در ساعت اتفاق می‌افته، نه در هر خرید.
+    این تماس (که معمولاً فقط بار اول بعد از هر بالا اومدن ربات واقعاً اتفاق می‌افته)
+    حالا چند بار تلاش مجدد هم داره؛ چون یک Timeout موقتی روی همین یک درخواست باعث
+    می‌شد کد به‌جای «یک لینک سابسکریپشن»، مستقیم بره سراغ روش پشتیبان (فرستادن تک‌تک
+    کانفیگ‌ها) — با retry، این حالت خیلی نادرتر پیش میاد."""
+    global _xui_sub_settings_cache, _xui_sub_settings_cache_time
+    now = time.time()
+    if _xui_sub_settings_cache is not None and (now - _xui_sub_settings_cache_time) < _XUI_SUB_SETTINGS_TTL:
+        return _xui_sub_settings_cache
+
+    settings = xui_request_retrying('POST', '/panel/api/setting/all', timeout=15, retries=3, retry_delay=3) or {}
+    _xui_sub_settings_cache = settings
+    _xui_sub_settings_cache_time = now
+    return settings
+
+
+def xui_get_subscription_link(sub_id):
+    """آدرس سابسکریپشن را بر اساس تنظیمات (کش‌شده‌ی) Subscription پنل می‌سازد.
+    نکته: پنل مقادیر subEnable/subPort را گاهی به‌صورت رشته («false»/«2096») برمی‌گردونه
+    نه بولین/عدد خام؛ برای همین اینجا صریحاً نوع‌ها رو نرمالایز می‌کنیم تا یک مقدار رشته‌ای
+    غیرمنتظره باعث نشه کد به‌اشتباه خطا بده یا لینک اشتباه بسازه."""
+    settings = xui_get_subscription_settings()
+
+    sub_enable_raw = settings.get('subEnable')
+    sub_enable = str(sub_enable_raw).strip().lower() not in ('false', '0', '')
+    if sub_enable_raw is not None and not sub_enable:
+        raise XUIError(
+            "سرویس Subscription روی پنل خاموش است (subEnable=false). از Settings پنل، "
+            "بخش Subscription Settings را باز و «Enable» کن، وگرنه هیچ لینکی کار نخواهد کرد."
+        )
+
+    sub_uri = str(settings.get('subURI') or '').strip()
+    if sub_uri:
+        return f"{sub_uri.rstrip('/')}/{sub_id}"
+
+    try:
+        sub_port = int(settings.get('subPort') or 2096)
+    except (TypeError, ValueError):
+        sub_port = 2096
+    sub_path = str(settings.get('subPath') or '/sub/').strip()
+    if not sub_path.startswith('/'):
+        sub_path = '/' + sub_path
+    if not sub_path.endswith('/'):
+        sub_path += '/'
+
+    sub_domain = (settings.get('subDomain') or '').strip()
+    if not sub_domain:
+        sub_domain = urlparse(XUI_BASE_URL).hostname
+
+    # اگر subCertFile/subKeyFile روی خودِ پنل ست شده باشن، یعنی TLS مستقیماً توسط
+    # خودِ 3x-ui سرو می‌شه → https مطمئنه. ولی خیلی از سرورها (مثل همین سرور که
+    # XUI_BASE_URL هم https هست) از یک ریورس‌پراکسی (نگینکس/کدوفلر و ...) برای TLS
+    # استفاده می‌کنن و subCertFile/subKeyFile روی خودِ پنل خالی می‌مونه؛ قبلاً این
+    # حالت باعث می‌شد کد به‌اشتباه http بسازه (لینکی که اصلاً باز نمی‌شه). حالا اگر
+    # cert/key ست نبود، به‌جای فرض http، همون اسکیمِ آدرس پنل (که خودت دادی و می‌دونیم
+    # واقعاً https هست) رو به‌عنوان حدسِ پیش‌فرض در نظر می‌گیریم.
+    if settings.get('subKeyFile') and settings.get('subCertFile'):
+        scheme = 'https'
+    else:
+        scheme = urlparse(XUI_BASE_URL).scheme or 'http'
+
+    return f"{scheme}://{sub_domain}:{sub_port}{sub_path}{sub_id}"
+
+
+def _compute_service_usage(inbounds, email, total_gb):
+    """با گشتن در clientStats همه‌ی inbound ها، مصرف و انقضای یک ایمیل مشخص را جمع می‌زند.
+    خروجی: (حجم باقی‌مانده به گیگ, روزهای باقی‌مانده یا None) یا None اگر سرویس پیدا نشد."""
+    used_bytes = 0
+    expiry_ms = None
+    found = False
+
+    for inbound in inbounds:
+        for stat in (inbound.get('clientStats') or []):
+            if stat.get('email') == email:
+                found = True
+                used_bytes += int(stat.get('up', 0)) + int(stat.get('down', 0))
+                if stat.get('expiryTime'):
+                    expiry_ms = stat.get('expiryTime')
+
+    if not found:
+        return None
+
+    total_bytes = total_gb * 1024 * 1024 * 1024
+    remaining_bytes = max(total_bytes - used_bytes, 0)
+    remaining_gb = remaining_bytes / (1024 * 1024 * 1024)
+
+    if expiry_ms:
+        remaining_ms = expiry_ms - int(datetime.now().timestamp() * 1000)
+        remaining_days = max(int(remaining_ms / 86400000), 0)
+    else:
+        remaining_days = None
+
+    return remaining_gb, remaining_days
+
 
 #=====================ذخیره/بارگذاری اطلاعات کاربر==================
 # ساختار داده هر کاربر:
@@ -212,6 +569,207 @@ def process_admin_password(message):
     else:
         bot.send_message(message.chat.id, '🔴 رمز نادرست است. دسترسی رد شد. 🔴')
 
+#////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+#==================بازیابی سرویس‌های یتیم (Timeout در بازیابیِ bulkCreate)=========
+# اگر bulkCreate روی پنل واقعاً موفق شده باشه ولی به‌خاطر Timeout در پاسخ HTTP در
+# دیتای ربات ثبت نشده باشه، ادمین (فقط از چت خودش) می‌تونه با این دستور پیداش کنه
+# و خرید رو تکمیل کنه:
+#   /recover <user_id> [package_key]
+# اگه package_key رو ندی، بر اساس حجم واقعیِ ساخته‌شده روی پنل نزدیک‌ترین بسته
+# حدس زده می‌شه.
+
+ADMIN_CHAT_ID = 8843306369
+
+
+def _find_orphan_client(user_id):
+    """کلاینتی روی پنل که توی فیلد comment آیدی عددی همین کاربره ولی هنوز توی
+    services این کاربر ثبت نشده رو برمی‌گردونه: (email, sub_id, total_gb, expiry_ms) یا None.
+    قبلاً این تشخیص از روی پیشوند ایمیل (u<user_id>-...) انجام می‌شد؛ چون الان ایمیل
+    دقیقاً همون اسمیه که کاربر انتخاب کرده (بدون پیشوند)، شناسایی از روی comment
+    (که موقع ساخت، آیدی عددی کاربر توش ذخیره می‌شه) انجام می‌شه."""
+    user_data = load_user_data()
+    info = ensure_user(user_data, user_id)
+    already_recorded_sub_ids = {s.get('sub_id') for s in info.get('services', [])}
+
+    inbounds = xui_list_inbounds()
+
+    for inbound in inbounds:
+        try:
+            settings = json.loads(inbound.get('settings') or '{}')
+        except (ValueError, TypeError):
+            continue
+        for client in settings.get('clients', []):
+            if str(client.get('comment', '')) != str(user_id):
+                continue
+            sub_id = client.get('subId')
+            if sub_id in already_recorded_sub_ids:
+                continue
+            return (
+                client.get('email'),
+                sub_id,
+                (client.get('totalGB') or 0) / (1024 ** 3),
+                client.get('expiryTime'),
+            )
+    return None
+
+
+def _guess_package_key(total_gb):
+    best_key, best_diff = None, None
+    for key, pkg in PACKAGES.items():
+        diff = abs(pkg['gb'] - total_gb)
+        if best_diff is None or diff < best_diff:
+            best_key, best_diff = key, diff
+    return best_key
+
+
+@bot.message_handler(commands=['version'])
+def version_command(message):
+    if message.from_user.id != ADMIN_CHAT_ID:
+        return
+    bot.send_message(message.chat.id, f"نسخه‌ی در حال اجرا: {BOT_CODE_VERSION}")
+
+
+@bot.message_handler(commands=['testsub'])
+def testsub_command(message):
+    """دستور تشخیصی فقط برای ادمین: بدون ساخت هیچ کلاینت جدیدی، مستقیم تست می‌کند
+    که ساخت لینک سابسکریپشن یکپارچه (xui_get_subscription_link) با تنظیمات فعلی
+    پنل چه خروجی‌ای می‌دهد و اگر خطا داد، دقیقاً چرا. همچنین مقادیر خام فیلدهای
+    subEnable/subURI/subPort/subPath/subDomain را نشان می‌دهد تا مشخص شود ساخت
+    لینک بر چه اساسی انجام شده. استفاده: /testsub <subId> (اگر subId ندهید،
+    یک subId فرضی برای تست ساختن فرمول استفاده می‌شود، فقط برای دیدن الگوی لینک،
+    نه یک لینک واقعاً کارکردنی)."""
+    if message.from_user.id != ADMIN_CHAT_ID:
+        return
+
+    parts = (message.text or '').split()
+    test_sub_id = parts[1] if len(parts) > 1 else uuid.uuid4().hex[:16]
+
+    try:
+        settings = xui_get_subscription_settings()
+        raw_fields = {
+            k: settings.get(k)
+            for k in ('subEnable', 'subURI', 'subPort', 'subPath', 'subDomain', 'subKeyFile', 'subCertFile')
+        }
+    except XUIError as e:
+        bot.send_message(message.chat.id, f"❌ گرفتن تنظیمات Subscription از پنل خطا داد:\n{e}")
+        return
+
+    lines = [f"نسخه‌ی کد: {BOT_CODE_VERSION}", "", "مقادیر خام تنظیمات Subscription پنل:"]
+    for k, v in raw_fields.items():
+        lines.append(f"  {k} = {v!r}")
+
+    try:
+        link = xui_get_subscription_link(test_sub_id)
+        lines.append("")
+        lines.append(f"✅ لینک ساخته‌شده برای subId={test_sub_id}:")
+        lines.append(link)
+    except XUIError as e:
+        lines.append("")
+        lines.append(f"❌ ساخت لینک یکپارچه خطا داد (یعنی الان برای خریدهای واقعی هم fallback به کانفیگ‌های خام اتفاق می‌افته):")
+        lines.append(str(e))
+
+    bot.send_message(message.chat.id, "\n".join(lines))
+
+
+@bot.message_handler(commands=['recover'])
+def recover_command(message):
+    if message.from_user.id != ADMIN_CHAT_ID:
+        return  # این دستور فقط برای ادمین است؛ برای بقیه سکوت می‌کنیم
+
+    parts = (message.text or '').split()
+    if len(parts) < 2:
+        bot.send_message(message.chat.id, "استفاده: /recover <user_id> [package_key]")
+        return
+
+    target_user_id = parts[1]
+    forced_package_key = parts[2] if len(parts) > 2 else None
+
+    try:
+        result = _find_orphan_client(target_user_id)
+    except XUIError as e:
+        bot.send_message(message.chat.id, f"❌ خطا در ارتباط با پنل: {e}")
+        return
+
+    if result is None:
+        bot.send_message(
+            message.chat.id,
+            f"چیزی برای کاربر {target_user_id} پیدا نشد (یا از قبل ثبت شده، یا اصلاً روی پنل نیست)."
+        )
+        return
+
+    email, sub_id, total_gb, expiry_ms = result
+    package_key = forced_package_key or _guess_package_key(total_gb)
+    package = PACKAGES.get(package_key)
+    if not package:
+        bot.send_message(message.chat.id, f"❌ package_key نامعتبر: {package_key}")
+        return
+
+    try:
+        sub_link = xui_get_subscription_link(sub_id)
+    except XUIError as e:
+        try:
+            raw_links = xui_get_client_sub_links(sub_id)
+        except XUIError:
+            raw_links = []
+        if raw_links:
+            sub_link = "\n".join(raw_links)
+        else:
+            bot.send_message(message.chat.id, f"❌ سرویس روی پنل پیدا شد ولی ساخت لینک ناموفق بود: {e}")
+            return
+
+    user_data = load_user_data()
+    info = ensure_user(user_data, target_user_id)
+    balance = int(info.get('balance', 0))
+    price = package['price']
+    new_balance = balance - price
+
+    info['balance'] = new_balance
+    info.setdefault('services', [])
+    info['services'].append({
+        'name': 'سرویس بازیابی‌شده (Timeout)',
+        'date': datetime.now().strftime('%Y-%m-%d %H:%M'),
+        'package_label': package['label'],
+        'gb': package['gb'],
+        'xui_email': email,
+        'sub_id': sub_id,
+        'sub_link': sub_link,
+        'expiry_days': 30,
+    })
+    user_data[target_user_id] = info
+    save_user_id(target_user_id, user_data)
+
+    delivered = True
+    delivery_error = ''
+    try:
+        bot.send_message(
+            int(target_user_id),
+            f"✅ سرویس شما با موفقیت فعال شد!\n\n"
+            f"📦 حجم: {package['gb']} گیگ (یک ماهه)\n"
+            f"💸 مبلغ کسر شده: {price:,} تومان\n"
+            f"💹 موجودی جدید: {new_balance:,} تومان\n\n"
+            f"🔗 لینک سابسکریپشن شما:\n{sub_link}\n\n"
+            "این لینک را در اپلیکیشن وی‌پی‌ان خودتان (مثلاً v2rayNG، Hiddify، NekoRay) به‌عنوان Subscription اضافه کنید.\n\n"
+            "(این سرویس قبلاً روی سرور ساخته شده بود ولی به‌خاطر یک تاخیر موقت در پاسخ پنل، لینکش دیرتر برایتان ارسال شد.)"
+        )
+    except Exception as e:
+        delivered = False
+        delivery_error = str(e)
+
+    if delivered:
+        bot.send_message(
+            message.chat.id,
+            f"✅ بازیابی شد و لینک برای کاربر {target_user_id} ارسال شد.\n"
+            f"بسته: {package['label']} | موجودی جدید کاربر: {new_balance:,} تومان\n"
+            f"لینک:\n{sub_link}"
+        )
+    else:
+        bot.send_message(
+            message.chat.id,
+            f"⚠️ سرویس ثبت شد ولی ارسال پیام به کاربر {target_user_id} ناموفق بود: {delivery_error}\n"
+            f"لینک رو خودت دستی بفرست:\n{sub_link}"
+        )
+
+
 @bot.message_handler(func=lambda message: message.text == '👤 اعضا')
 def members_command(message):
     bot.send_message(message.chat.id, 'لطفاً شناسه عددی شخص مورد نظر را وارد کنید:')
@@ -282,27 +840,384 @@ def handle_buy_package(call):
         )
         return
 
+    bot.answer_callback_query(call.id)
+
+    confirm_markup = types.InlineKeyboardMarkup(row_width=2)
+    confirm_markup.add(
+        types.InlineKeyboardButton('✅ بله', callback_data=f'confirm_buy:{package_key}'),
+        types.InlineKeyboardButton('❌ خیر', callback_data='cancel_buy'),
+    )
+    bot.send_message(
+        call.message.chat.id,
+        f"📦 بسته: {package['label']}\n💳 قیمت: {price:,} تومان\n\n❓ آیا از خرید این بسته مطمئن هستید؟",
+        reply_markup=confirm_markup
+    )
+
+
+@bot.callback_query_handler(func=lambda call: call.data == 'cancel_buy')
+def handle_cancel_buy(call):
+    bot.answer_callback_query(call.id)
+    bot.send_message(call.message.chat.id, '🚫 خرید لغو شد. هیچ مبلغی از حساب شما کسر نشد.')
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('confirm_buy:'))
+def handle_confirm_buy(call):
+    package_key = call.data.split(':', 1)[1]
+    package = PACKAGES.get(package_key)
+
+    if not package:
+        bot.answer_callback_query(call.id, text='❌ بسته مورد نظر یافت نشد.')
+        return
+
+    user_id = str(call.from_user.id)
+    user_data = load_user_data()
+    info = ensure_user(user_data, user_id)
+    balance = int(info.get('balance', 0))
+    price = package['price']
+
+    if balance < price:
+        bot.answer_callback_query(call.id)
+        bot.send_message(
+            call.message.chat.id,
+            f"❌ موجودی کیف پول شما دیگر کافی نیست.\n\n💰 موجودی فعلی شما: {balance:,} تومان\n💳 قیمت این بسته: {price:,} تومان"
+        )
+        return
+
+    bot.answer_callback_query(call.id)
+    bot.send_message(
+        call.message.chat.id,
+        "✏️ لطفاً یک اسم برای این سرویس ارسال کنید (مثلاً «گوشی من» یا «لپ‌تاپ»).\n"
+        "این اسم فقط برای خودتان است تا سرویس‌هایتان را در «اشتراک های من» راحت‌تر تشخیص دهید."
+    )
+    bot.register_next_step_handler(call.message, process_service_name, package_key, user_id)
+
+
+def process_service_name(message, package_key, user_id):
+    service_name = message.text.strip() if message.text else ""
+
+    if not service_name:
+        bot.send_message(message.chat.id, "❌ اسم نامعتبر است. لطفاً یک اسم برای سرویس ارسال کنید.")
+        bot.register_next_step_handler(message, process_service_name, package_key, user_id)
+        return
+
+    package = PACKAGES.get(package_key)
+    if not package:
+        bot.send_message(message.chat.id, "❌ بسته مورد نظر دیگر در دسترس نیست.")
+        return
+
+    # موجودی را دوباره چک می‌کنیم چون ممکنه بین مرحله‌ی تایید و رسیدن اسم، موجودی تغییر کرده باشه
+    user_data = load_user_data()
+    info = ensure_user(user_data, user_id)
+    balance = int(info.get('balance', 0))
+    price = package['price']
+
+    if balance < price:
+        bot.send_message(
+            message.chat.id,
+            f"❌ موجودی کیف پول شما دیگر کافی نیست.\n\n💰 موجودی فعلی شما: {balance:,} تومان\n💳 قیمت این بسته: {price:,} تومان"
+        )
+        return
+
+    bot.send_message(message.chat.id, "⏳")
+
+    sub_id = uuid.uuid4().hex[:16]
+    # اسمی که روی پنل (فیلد email/بولک) دیده می‌شه: اسم دلخواه کاربر + آیدی عددی خودش
+    # (مثلاً «گوشی من-8357529225») تا هم قابل تشخیص باشه هم یکتاییش تضمین‌تر بشه.
+    # آیدی عددی جدا هم توی فیلد comment همون کلاینت ذخیره می‌شه (برای شناسایی دقیق
+    # توسط /recover و پیگیری‌های ادمین روی خودِ پنل).
+    xui_email = _build_xui_email(service_name, user_id)
+
+    # نکته‌ی مهم: عمداً موجودی رو قبل از موفقیت ساخت سرویس کم نمی‌کنیم،
+    # تا اگه ارتباط با پنل قطع بود یا خطا داد، کاربر بابت سرویسی که ساخته نشده پول نده.
+    try:
+        # xui_create_service ممکنه اگه این اسم قبلاً روی پنل (توسط یه کاربر دیگه) گرفته
+        # شده باشه، خودکار یه پسوند کوتاه اضافه کنه؛ برای همین ایمیل نهایی رو از خروجی
+        # خودش می‌گیریم، نه از چیزی که فرستادیم.
+        xui_email = xui_create_service(xui_email, sub_id, package['gb'], expiry_days=30, comment=str(user_id))
+    except XUIError as e:
+        # حتی وقتی این درخواست خطا می‌دهد (مثلاً Timeout)، ممکن است خودِ bulkCreate
+        # روی پنل موفق شده باشد؛ قبل از اعلام شکست قطعی، وجود واقعی کلاینتِ همین
+        # تلاش (با همین ایمیل) را روی پنل چک می‌کنیم تا کاربر بی‌خودی سرویسش را
+        # از دست ندهد و بابت چیزی که ساخته شده، دوباره معطل/سردرگم نشود.
+        recovered = xui_client_exists(xui_email)
+
+        if not recovered:
+            bot.send_message(
+                message.chat.id,
+                "❌ متأسفانه در حال حاضر امکان ساخت سرویس روی سرور وجود ندارد.\n"
+                "هیچ مبلغی از حساب شما کسر نشده. لطفاً کمی بعد دوباره تلاش کنید یا با پشتیبانی تماس بگیرید."
+            )
+            try:
+                bot.send_message(
+                    8843306369,
+                    f"⚠️ خطا در ساخت سرویس روی پنل X-UI برای کاربر {user_id}:\n{str(e)}"
+                )
+            except Exception:
+                pass
+            return
+
+        # سرویس در واقع روی پنل ساخته شده بود (فقط پاسخ HTTP دیر رسیده)؛ مسیر عادی موفقیت را ادامه می‌دهیم.
+        try:
+            bot.send_message(
+                8843306369,
+                f"ℹ️ برای کاربر {user_id} قبلاً Timeout گزارش شده بود، ولی سرویس روی پنل واقعاً ساخته شده بود؛ "
+                "به‌صورت خودکار بازیابی و برای کاربر ارسال شد."
+            )
+        except Exception:
+            pass
+
+    # این تماس معمولاً سریعه چون تنظیمات Subscription پنل کش شده‌ست (فقط بار اول واقعاً
+    # از پنل گرفته می‌شه، و اون بار اول هم الان چند بار retry داره). اگه با این حال خطا
+    # داد، سرویس رو (که واقعاً روی پنل ساخته شده) از دست نمی‌دیم؛ به‌عنوان روش پشتیبان،
+    # تک‌تک لینک‌های واقعی (نه یک لینک سابسکریپشن واحد) رو مستقیماً از پنل می‌گیریم.
+    sub_link_is_raw = False
+    try:
+        sub_link = xui_get_subscription_link(sub_id)
+    except XUIError as e:
+        sub_link = None
+        try:
+            raw_links = xui_get_client_sub_links(sub_id)
+        except XUIError:
+            raw_links = []
+        if raw_links:
+            sub_link = "\n".join(raw_links)
+            sub_link_is_raw = True
+        try:
+            bot.send_message(
+                8843306369,
+                f"⚠️ سرویس کاربر {user_id} (ایمیل {xui_email}) روی پنل ساخته شد ولی گرفتن لینک "
+                f"سابسکریپشن یکپارچه خطا داد:\n{str(e)}\n\n"
+                f"روش پشتیبان (subLinks): {'موفق، ' + str(len(raw_links)) + ' کانفیگ پیدا شد و برای کاربر فرستاده شد' if raw_links else 'این هم چیزی برنگردوند'}"
+            )
+        except Exception:
+            pass
+
     new_balance = balance - price
     info['balance'] = new_balance
     info.setdefault('services', [])
     info['services'].append({
-        'name': package['label'],
-        'date': datetime.now().strftime('%Y-%m-%d %H:%M')
+        'name': service_name,
+        'date': datetime.now().strftime('%Y-%m-%d %H:%M'),
+        'package_label': package['label'],
+        'gb': package['gb'],
+        'xui_email': xui_email,
+        'sub_id': sub_id,
+        'sub_link': sub_link,
+        'sub_link_is_raw': sub_link_is_raw,
+        'expiry_days': 30,
     })
     user_data[user_id] = info
     save_user_id(user_id, user_data)
 
-    bot.answer_callback_query(call.id, text='✅ خرید با موفقیت انجام شد!')
-    bot.send_message(
-        call.message.chat.id,
-        f"✅ خرید شما با موفقیت انجام شد!\n\n📦 سرویس: {package['label']}\n💸 مبلغ کسر شده: {price:,} تومان\n💹 موجودی جدید: {new_balance:,} تومان\n\nمی‌توانید از بخش «اشتراک های من 📱» جزئیات آن را مشاهده کنید."
+    if sub_link and not sub_link_is_raw:
+        bot.send_message(
+            message.chat.id,
+            f"✅ سرویس «{service_name}» با موفقیت فعال شد!\n\n"
+            f"📦 حجم: {package['gb']} گیگ (یک ماهه)\n"
+            f"💸 مبلغ کسر شده: {price:,} تومان\n"
+            f"💹 موجودی جدید: {new_balance:,} تومان\n\n"
+            f"🔗 لینک سابسکریپشن شما:\n{sub_link}\n\n"
+            "این لینک را در اپلیکیشن وی‌پی‌ان خودتان (مثلاً v2rayNG، Hiddify، NekoRay) به‌عنوان Subscription اضافه کنید.\n\n"
+            "هر موقع خواستید، از بخش «اشتراک های من 📱» می‌تونید حجم و زمان باقی‌مونده رو ببینید."
+        )
+    elif sub_link and sub_link_is_raw:
+        bot.send_message(
+            message.chat.id,
+            f"✅ سرویس «{service_name}» با موفقیت فعال شد!\n\n"
+            f"📦 حجم: {package['gb']} گیگ (یک ماهه)\n"
+            f"💸 مبلغ کسر شده: {price:,} تومان\n"
+            f"💹 موجودی جدید: {new_balance:,} تومان\n\n"
+            "⚠️ ساخت لینک سابسکریپشنِ یکپارچه موقتاً با خطا مواجه شد، برای همین به‌جاش کانفیگ‌های "
+            f"جداگانه‌ی همین سرویس رو می‌فرستم (هر کدوم رو باید دستی توی اپلیکیشن اضافه کنید):\n\n{sub_link}\n\n"
+            "بعداً از بخش «اشتراک های من 📱» دوباره امتحان می‌کنیم لینک یکپارچه رو بسازیم."
+        )
+    else:
+        bot.send_message(
+            message.chat.id,
+            f"✅ سرویس «{service_name}» با موفقیت روی سرور فعال شد!\n\n"
+            f"📦 حجم: {package['gb']} گیگ (یک ماهه)\n"
+            f"💸 مبلغ کسر شده: {price:,} تومان\n"
+            f"💹 موجودی جدید: {new_balance:,} تومان\n\n"
+            "⚠️ فقط ساخت لینک سابسکریپشن با یک خطای موقت مواجه شد؛ به زودی برایتان ارسال می‌شود "
+            "یا می‌توانید از پشتیبانی بخواهید."
+        )
+
+def xui_get_service_usage(email, total_gb):
+    """اول با endpoint سبک (تک کلاینت، getClientTraffics) امتحان می‌کنه؛ اگه جواب نداد یا
+    کلاینت باهاش پیدا نشد (مثلاً چون این endpoint خاص روی این نسخه/تنظیمات پنل جواب
+    درست نمی‌ده)، به روش سنگین‌تر (گرفتن کل لیست inbound ها و جمع زدن دستیِ clientStats)
+    برمی‌گرده. اگه هر دو روش خطا بدن، برخلاف قبل به‌جای سکوت (None)، یک XUIError با
+    جزئیات هر دو خطا پرتاب می‌کنه تا بشه فهمید واقعاً کجای کار می‌لنگه."""
+    light_error = None
+    try:
+        traffic = xui_get_client_traffic(email)
+        usage = _usage_from_traffic(traffic, total_gb)
+        if usage is not None:
+            return usage
+    except XUIError as e:
+        light_error = str(e)
+
+    try:
+        inbounds = xui_list_inbounds_fast()
+    except XUIError as e:
+        raise XUIError(
+            f"endpoint سبک (getClientTraffics): {light_error or 'کلاینتی با این ایمیل پیدا نشد'} | "
+            f"لیست کامل inbound ها هم خطا داد: {e}"
+        )
+
+    usage = _compute_service_usage(inbounds, email, total_gb)
+    if usage is None and light_error:
+        # لیست inbound موفق بود ولی کلاینتی با این ایمیل توش نبود، در حالی که endpoint سبک
+        # هم واقعاً خطا داده بود (نه اینکه فقط چیزی پیدا نکرده)؛ یعنی چیزی غیرعادیه.
+        raise XUIError(
+            f"endpoint سبک خطا داد ({light_error})، و کلاینتی با ایمیل {email} در لیست کامل "
+            "inbound ها هم پیدا نشد."
+        )
+    return usage
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith('svc:'))
+def view_service_callback(call):
+    sub_id = call.data.split(':', 1)[1]
+    user_id = str(call.from_user.id)
+
+    user_data = load_user_data()
+    info = ensure_user(user_data, user_id)
+    service = next((s for s in info.get('services', []) if s.get('sub_id') == sub_id), None)
+
+    if not service:
+        bot.answer_callback_query(call.id, "این سرویس پیدا نشد.", show_alert=True)
+        return
+
+    bot.answer_callback_query(call.id)
+
+    name = service.get('name', 'سرویس نامشخص')
+    xui_email = service.get('xui_email')
+    sub_link = service.get('sub_link')
+    sub_link_is_raw = service.get('sub_link_is_raw', False)
+
+    # چون گرفتن وضعیت واقعی سرویس (حجم/زمان باقی‌مانده) از پنل ممکنه چند ثانیه طول
+    # بکشه (به‌خصوص وقتی پنل کند/شلوغه)، بلافاصله یک پیام «در حال دریافت اطلاعات ⏳»
+    # می‌فرستیم و در پایان همون پیام رو با نتیجه‌ی نهایی edit می‌کنیم؛ به این شکل کاربر
+    # صفحه‌ی خالی/بی‌پاسخ نمی‌بینه و می‌دونه داره چیزی لود می‌شه.
+    loading_msg = bot.send_message(call.message.chat.id, "⏳")
+
+    def _finish(text):
+        try:
+            bot.edit_message_text(text, chat_id=loading_msg.chat.id, message_id=loading_msg.message_id)
+        except Exception:
+            # اگه edit به هر دلیلی (مثلاً متن یکسان یا پیام قدیمی) شکست خورد، حداقل
+            # یک پیام جدید با نتیجه بفرستیم تا کاربر بی‌جواب نمونه.
+            bot.send_message(call.message.chat.id, text)
+
+    if (not sub_link or sub_link_is_raw) and service.get('sub_id'):
+        # سرویس‌های قدیمی که موقع خرید لینکشون ذخیره نشده بود، یا سرویس‌هایی که فقط
+        # کانفیگ‌های خام (fallback) داشتن: همین الان یک بار دیگه امتحان می‌کنیم لینک
+        # سابسکریپشن یکپارچه‌ی واقعی رو بسازیم؛ اگه بازم نشد، همون کانفیگ‌های خام رو نگه می‌داریم.
+        try:
+            fresh_link = xui_get_subscription_link(service['sub_id'])
+            sub_link = fresh_link
+            sub_link_is_raw = False
+        except XUIError:
+            if not sub_link:
+                try:
+                    raw_links = xui_get_client_sub_links(service['sub_id'])
+                except XUIError:
+                    raw_links = []
+                if raw_links:
+                    sub_link = "\n".join(raw_links)
+                    sub_link_is_raw = True
+        service['sub_link'] = sub_link
+        service['sub_link_is_raw'] = sub_link_is_raw
+        user_data[user_id] = info
+        save_user_id(user_id, user_data)
+
+    link_label = "لینک‌های کانفیگ (جداگانه)" if sub_link_is_raw else "لینک سابسکریپشن"
+    if not sub_link:
+        sub_link = "⚠️ لینک هنوز آماده نشده — با پشتیبانی تماس بگیرید."
+
+    if not xui_email:
+        # سرویس قدیمی که اصلاً به پنل X-UI وصل نبوده
+        _finish(f"🔹 {name}\n📅 تاریخ فعال‌سازی: {service.get('date', '-')}")
+        return
+
+    total_gb = service.get('gb', 0)
+    try:
+        usage = xui_get_service_usage(xui_email, total_gb)
+    except XUIError as e:
+        usage = None
+        try:
+            bot.send_message(
+                8843306369,
+                f"⚠️ خطا در گرفتن وضعیت سرویس (ایمیل {xui_email}) برای کاربر {user_id}:\n{e}"
+            )
+        except Exception:
+            pass
+
+    if usage is None:
+        # پنل الان جواب نداد (کند/شلوغ). به‌جای نشون دادن یک پیام خالیِ «بعداً امتحان کن»،
+        # اگه از یک بار قبلی که موفق شده بودیم مقدار کش‌شده داریم، همون رو با یک برچسبِ
+        # روشن («آخرین وضعیت شناخته‌شده») نشون می‌دیم؛ این‌جوری کاربر همیشه یه عدد می‌بینه.
+        cached = service.get('last_usage')
+        if cached:
+            remaining_gb = cached.get('remaining_gb')
+            remaining_days = cached.get('remaining_days')
+            checked_at = cached.get('checked_at', '-')
+            days_text = "نامشخص" if remaining_days is None else (
+                "منقضی شده ❌" if remaining_days <= 0 else f"{remaining_days} روز"
+            )
+            _finish(
+                f"🔹 {name}\n\n"
+                f"📦 حجم خریداری‌شده: {total_gb} گیگ\n"
+                f"📊 حجم باقی‌مانده: {remaining_gb:.2f} گیگ (آخرین بررسیِ موفق: {checked_at})\n"
+                f"⏳ زمان باقی‌مانده: {days_text}\n\n"
+                "⚠️ پنل الان کند/در دسترس نیست، برای همین اعداد بالا از آخرین بررسیِ موفقه، نه لحظه‌ی الان.\n\n"
+                f"🔗 {link_label}:\n{sub_link}"
+            )
+        else:
+            _finish(
+                f"🔹 {name}\n"
+                f"📦 حجم خریداری‌شده: {total_gb} گیگ\n\n"
+                "⚠️ در حال حاضر امکان بررسی وضعیت این سرویس نیست، لطفاً کمی بعد دوباره امتحان کنید.\n\n"
+                f"🔗 {link_label} شما (این همیشه معتبره، حتی وقتی وضعیت لحظه‌ای در دسترس نیست):\n{sub_link}"
+            )
+        return
+
+    remaining_gb, remaining_days = usage
+    if remaining_days is None:
+        days_text = "نامشخص"
+    elif remaining_days <= 0:
+        days_text = "منقضی شده ❌"
+    else:
+        days_text = f"{remaining_days} روز"
+
+    # وضعیتِ همین لحظه رو کش می‌کنیم تا دفعه‌ی بعد اگه پنل جواب نداد، به‌جای هیچی
+    # نشون دادن، آخرین وضعیتِ واقعاً موفق رو نشون بدیم.
+    service['last_usage'] = {
+        'remaining_gb': remaining_gb,
+        'remaining_days': remaining_days,
+        'checked_at': datetime.now().strftime('%Y-%m-%d %H:%M'),
+    }
+    user_data[user_id] = info
+    save_user_id(user_id, user_data)
+
+    _finish(
+        f"🔹 {name}\n\n"
+        f"📦 حجم خریداری‌شده: {total_gb} گیگ\n"
+        f"📊 حجم باقی‌مانده: {remaining_gb:.2f} گیگ\n"
+        f"⏳ زمان باقی‌مانده: {days_text}\n\n"
+        f"🔗 {link_label}:\n{sub_link}"
     )
+
 
 @bot.callback_query_handler(func=lambda call: True)
 def handle_callback_query(call):
     try:
         # این هندلرها با هندلرهای اختصاصی خودشان مدیریت می‌شوند
-        if call.data in ('send_fish', 'set_discount') or call.data.startswith('buy_package:'):
+        if (call.data in ('send_fish', 'set_discount', 'cancel_buy')
+                or call.data.startswith('buy_package:')
+                or call.data.startswith('confirm_buy:')
+                or call.data.startswith('svc:')):
             return
 
         callback_data = call.data.split(':')
@@ -543,36 +1458,62 @@ def bot_message(message):
             bot.send_message(message.chat.id, account_info, reply_markup=markup, parse_mode='HTML')
 
         elif message.text == 'اشتراک های من 📱':
-            user_data = load_user_data()
+            try:
+                user_data = load_user_data()
 
-            user_id = str(message.from_user.id)
+                user_id = str(message.from_user.id)
 
-            info = ensure_user(user_data, user_id)
-            save_user_id(user_id, user_data)
+                info = ensure_user(user_data, user_id)
+                save_user_id(user_id, user_data)
 
-            services = info.get('services', [])
+                services = info.get('services', [])
 
-            if not services:
-                text = (
-                    "📱 اشتراک های من\n\n"
-                    "❌ شما در حال حاضر هیچ اشتراک فعالی ندارید.\n\n"
-                    "🛒 برای تهیه سرویس از دکمه «خرید اشتراک 🛒» استفاده کنید."
-                )
-            else:
-                lines = [
-                    "📱 اشتراک های من\n",
-                    f"📦 تعداد سرویس‌های فعال: {len(services)} عدد\n"
-                ]
-                for idx, service in enumerate(services, start=1):
-                    name = service.get('name', 'سرویس نامشخص')
-                    date = service.get('date', '-')
-                    lines.append(f"{idx}. 🔹 {name}\n   📅 تاریخ فعال‌سازی: {date}")
-                text = "\n".join(lines)
+                if not services:
+                    bot.send_message(
+                        message.chat.id,
+                        "📱 اشتراک های من\n\n"
+                        "❌ شما در حال حاضر هیچ اشتراک فعالی ندارید.\n\n"
+                        "🛒 برای تهیه سرویس از دکمه «خرید اشتراک 🛒» استفاده کنید."
+                    )
+                else:
+                    # این لیست هیچ درخواستی به پنل نمی‌زنه (فقط از روی دیتای محلی ساخته می‌شه)،
+                    # پس همیشه سریع میاد بالا؛ جزئیات هر سرویس فقط وقتی خودِ همون دکمه زده بشه
+                    # از پنل گرفته می‌شه (سبک‌تر و سریع‌تر از گرفتن وضعیتِ همه‌ی سرویس‌ها یکجا).
+                    markup = types.InlineKeyboardMarkup(row_width=1)
+                    for service in services:
+                        name = service.get('name', 'سرویس نامشخص')
+                        gb = service.get('gb')
+                        label = f"🔹 {name} ({gb} گیگ)" if gb else f"🔹 {name}"
+                        sub_id = service.get('sub_id')
+                        if sub_id:
+                            markup.add(types.InlineKeyboardButton(label, callback_data=f"svc:{sub_id}"))
 
-            bot.send_message(message.chat.id, text)
+                    bot.send_message(
+                        message.chat.id,
+                        "📱 اشتراک های من\n\n"
+                        f"📦 تعداد سرویس‌های فعال: {len(services)} عدد\n\n"
+                        "روی هر سرویس بزنید تا حجم و زمان باقی‌مانده و لینک سابسکریپشنش را ببینید 👇",
+                        reply_markup=markup
+                    )
+            except Exception as e:
+                # هر اتفاق غیرمنتظره‌ای که بیفته، حداقل یک پیام به کاربر می‌رسه به‌جای سکوت کامل
+                try:
+                    bot.send_message(
+                        message.chat.id,
+                        "⚠️ در حال حاضر امکان نمایش اشتراک‌های شما نیست. لطفاً کمی بعد دوباره امتحان کنید."
+                    )
+                except Exception:
+                    pass
+                try:
+                    bot.send_message(8843306369, f"⚠️ خطا در «اشتراک های من» برای کاربر {message.from_user.id}:\n{e}")
+                except Exception:
+                    pass
+
+
 
 
 #================================================================================
 #////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-bot.polling(none_stop=True)
+if __name__ == '__main__':
+    bot.polling(none_stop=True)

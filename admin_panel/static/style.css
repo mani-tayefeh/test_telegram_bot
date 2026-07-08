@@ -320,15 +320,41 @@ a {
     font-family: inherit;
 }
 
+.search-bar button {
+    padding: 11px 20px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+    white-space: nowrap;
+}
+
+.search-bar button:hover {
+    background: var(--accent-strong);
+}
+
 .table-wrap {
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    overflow: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;      /* Firefox */
+    -ms-overflow-style: none;   /* IE/Edge */
+}
+
+.table-wrap::-webkit-scrollbar {
+    display: none;              /* Chrome/Safari/Edge (Chromium) */
 }
 
 table {
     width: 100%;
+    min-width: 480px;
     border-collapse: collapse;
 }
 
@@ -517,6 +543,8 @@ tbody tr:not(:last-child) td {
 }
 
 /* ===== Responsive ===== */
+
+/* Tablet and below: sidebar becomes a top bar */
 @media (max-width: 800px) {
     .layout {
         flex-direction: column;
@@ -527,19 +555,158 @@ tbody tr:not(:last-child) td {
         align-items: center;
         border-left: none;
         border-bottom: 1px solid var(--border);
-        padding: 14px 18px;
+        padding: 12px 16px;
+        gap: 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .sidebar::-webkit-scrollbar {
+        display: none;
+    }
+    .brand {
+        margin-bottom: 0;
+        flex-shrink: 0;
     }
     .brand-name {
         display: none;
     }
     .nav {
         flex-direction: row;
+        flex: 1;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .nav::-webkit-scrollbar {
+        display: none;
+    }
+    .nav-link {
+        white-space: nowrap;
+        padding: 10px 12px;
+        font-size: 14px;
     }
     .logout-link {
         margin-top: 0;
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 10px 12px;
     }
     .content {
         padding: 20px;
+        max-width: 100%;
+    }
+}
+
+/* Phones */
+@media (max-width: 480px) {
+    .content {
+        padding: 14px;
+    }
+    .page-title {
+        font-size: 21px;
+    }
+    .page-sub {
+        margin-bottom: 18px;
+        font-size: 13.5px;
+    }
+    .section-title {
+        font-size: 16px;
+        margin: 24px 0 10px;
+    }
+
+    .sidebar {
+        padding: 10px 12px;
+    }
+    .brand-icon {
+        font-size: 22px;
+    }
+    .nav-link {
+        padding: 9px 10px;
+        font-size: 13px;
+        gap: 4px;
+    }
+    .badge {
+        font-size: 11px;
+        padding: 1px 6px;
+    }
+
+    /* Stat / action / deposit grids: single column on phones */
+    .cards-grid,
+    .action-grid,
+    .deposits-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card {
+        padding: 16px;
+    }
+    .stat-value {
+        font-size: 21px;
+    }
+
+    .summary-row {
+        gap: 10px;
+    }
+    .summary-box {
+        min-width: 100%;
+        padding: 14px 16px;
+    }
+
+    .search-bar {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+    .search-bar input {
+        width: 100%;
+    }
+    .search-bar button {
+        width: 100%;
+        padding: 12px;
+    }
+
+    th, td {
+        padding: 11px 12px;
+        font-size: 13px;
+    }
+
+    .deposit-actions {
+        flex-direction: column;
+    }
+
+    .login-card {
+        padding: 28px 22px;
+    }
+
+    /* Larger, easier-to-tap buttons on touch screens */
+    .btn {
+        padding: 12px 18px;
+    }
+    .btn-small {
+        padding: 9px 14px;
+    }
+}
+
+/* Extra-small phones */
+@media (max-width: 360px) {
+    .nav-link span,
+    .nav-link {
+        font-size: 12.5px;
+    }
+    .deposit-image {
+        height: 170px;
+    }
+}
+
+@media (max-width: 480px) {
+    .lightbox-overlay {
+        padding: 10px;
+    }
+    .lightbox-close {
+        top: 12px;
+        left: 16px;
+        font-size: 22px;
     }
 }
 
