@@ -1,13 +1,70 @@
 {% extends "base.html" %}
-{% block title %}ورود | پنل ادمین ZeroTrace{% endblock %}
+{% block title %}احراز هویت سایبری | پنل مدیریت ZeroTrace{% endblock %}
 {% block content_standalone %}
 <div class="login-page">
-    <form class="login-card" method="POST">
-        <div class="login-brand">⚡️ ZeroTrace</div>
-        <h1>ورود به پنل ادمین</h1>
-        <p class="login-sub">برای مدیریت کاربران و بررسی فیش‌های واریزی، رمز عبور را وارد کنید.</p>
-        <input type="password" name="password" placeholder="رمز عبور" autofocus required>
-        <button type="submit">ورود</button>
+    <form class="login-card" method="POST" id="loginForm">
+        <div class="login-shield">
+            <i data-lucide="shield-check" style="width:36px;height:36px;"></i>
+        </div>
+
+        <div class="login-brand">ZeroTrace</div>
+        <h1 style="font-size:20px; font-weight:800; margin-bottom:8px; color:#fff;">مرکز فرماندهی و مدیریت</h1>
+        <p class="login-sub">جهت نظارت بر سرورها، تایید تراکنش‌ها و مدیریت کاربران وارد شوید.</p>
+
+        <div class="login-input-wrap">
+            <input type="password" name="password" id="passwordInput" placeholder="رمز عبور ادمین" autofocus required autocomplete="current-password">
+            <button type="button" class="login-toggle-pw" id="togglePwBtn" title="نمایش/مخفی‌سازی رمز">
+                <i data-lucide="eye" id="eyeIcon" style="width:18px;height:18px;"></i>
+                <i data-lucide="eye-off" id="eyeOffIcon" style="width:18px;height:18px;display:none;"></i>
+            </button>
+        </div>
+
+        <button type="submit" id="submitBtn">
+            <span id="btnText" style="display:inline-flex;align-items:center;gap:8px;">
+                <i data-lucide="key-round" style="width:18px;height:18px;"></i>
+                ورود به پنل ادمین
+            </span>
+        </button>
+
+        <div class="login-footer-badge">
+            <i data-lucide="lock" style="width:13px;height:13px;color:var(--accent);"></i>
+            <span>اتصال ایمن ۲۵۶ بیتی • ZeroTrace Defense Core</span>
+        </div>
     </form>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var toggleBtn = document.getElementById('togglePwBtn');
+        var pwInput = document.getElementById('passwordInput');
+        var eyeIcon = document.getElementById('eyeIcon');
+        var eyeOffIcon = document.getElementById('eyeOffIcon');
+        var form = document.getElementById('loginForm');
+        var btnText = document.getElementById('btnText');
+
+        if (toggleBtn && pwInput) {
+            toggleBtn.addEventListener('click', function () {
+                var isPassword = pwInput.type === 'password';
+                pwInput.type = isPassword ? 'text' : 'password';
+                eyeIcon.style.display = isPassword ? 'none' : 'block';
+                eyeOffIcon.style.display = isPassword ? 'block' : 'none';
+            });
+        }
+
+        if (form && btnText) {
+            form.addEventListener('submit', function () {
+                btnText.innerHTML = '<i data-lucide="loader-2" class="spin" style="width:18px;height:18px;"></i> در حال رمزگشایی و اعتبارسنجی...';
+                if (window.lucide) window.lucide.createIcons();
+            });
+        }
+    });
+</script>
+<style>
+    .spin {
+        animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
 {% endblock %}

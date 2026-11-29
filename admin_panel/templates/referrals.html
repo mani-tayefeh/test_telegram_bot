@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}سیستم رفرال و پورسانت | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="share-2" style="width:28px;height:28px;color:var(--accent);"></i>
+            سیستم رفرال و زیرمجموعه‌گیری
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">محاسبه خودکار پورسانت معرف‌ها پس از تایید هر تراکنش خرید یا واریزی کاربران</p>
+    </div>
+</div>
+
+<div class="summary-row">
+    <div class="summary-box">
+        <div class="summary-label">
+            <i data-lucide="percent" style="width:15px;height:15px;color:var(--accent);"></i>
+            درصد پورسانت معرف
+        </div>
+        <div class="summary-value" style="color:var(--accent);">{{ commission_percent }}٪</div>
+    </div>
+
+    <div class="summary-box">
+        <div class="summary-label">
+            <i data-lucide="coins" style="width:15px;height:15px;color:var(--green);"></i>
+            مجموع پورسانت‌های واریزشده
+        </div>
+        <div class="summary-value">{{ "{:,}".format(total_paid) }} <span style="font-size:13px;font-weight:500;">تومان</span></div>
+    </div>
+</div>
+
+<div class="action-grid" style="max-width:500px;">
+    <form class="action-card" method="POST" action="{{ url_for('set_referral_percent') }}">
+        <div class="action-title">
+            <i data-lucide="settings-2" style="width:18px;height:18px;color:var(--accent);"></i>
+            تنظیم درصد پورسانت دعوت
+        </div>
+        <p class="action-desc">درصدی از مبلغ واریزی کاربران زیرمجموعه که به عنوان پاداش به کیف پول معرف اضافه می‌شود.</p>
+        <div style="margin-bottom:14px;">
+            <input type="number" name="percent" min="0" max="100" value="{{ commission_percent }}" required placeholder="درصد پورسانت (مثلاً 10)">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="save" style="width:15px;height:15px;"></i>
+            ذخیره درصد پورسانت
+        </button>
+    </form>
+</div>
+
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:36px 0 16px;">
+    <h2 class="section-title" style="margin:0;">
+        <i data-lucide="trophy" style="width:20px;height:20px;color:var(--accent);"></i>
+        برترین معرف‌ها و دعوت‌کنندگان
+    </h2>
+    {% if top_referrers %}
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:4px 10px; border-radius:8px;">
+        {{ top_referrers|length }} کاربر برتر
+    </span>
+    {% endif %}
+</div>
+
+{% if top_referrers %}
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>آیدی عددی معرف</th>
+                <th>تعداد زیرمجموعه‌ها</th>
+                <th>کل پورسانت دریافتی</th>
+                <th>پروفایل کاربر</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in top_referrers %}
+            <tr>
+                <td dir="ltr"><span style="font-family:monospace; font-weight:700; color:#fff;">{{ r.id }}</span></td>
+                <td>
+                    <span style="background:rgba(255,255,255,0.06); padding:4px 10px; border-radius:8px; font-weight:700;">
+                        {{ r.invited_count }} نفر
+                    </span>
+                </td>
+                <td><strong style="color:var(--accent); font-size:15px;">{{ "{:,}".format(r.earned) }}</strong> <span style="font-size:11px; color:var(--text-dim);">تومان</span></td>
+                <td>
+                    <a class="btn btn-secondary btn-small" href="{{ url_for('member_detail', user_id=r.id) }}">
+                        <i data-lucide="user" style="width:13px;height:13px;"></i>
+                        مشاهده کاربر
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="action-card" style="text-align:center; padding:36px 20px; color:var(--text-dim);">
+    <i data-lucide="users-2" style="width:36px;height:36px;color:var(--text-muted);margin:0 auto 10px;display:block;"></i>
+    هنوز هیچ کاربری زیرمجموعه‌گیری نکرده یا پورسانتی ثبت نشده است.
+</div>
+{% endif %}
+{% endblock %}

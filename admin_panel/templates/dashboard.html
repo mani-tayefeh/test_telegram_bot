@@ -1,39 +1,324 @@
 {% extends "base.html" %}
-{% block title %}داشبورد | پنل ادمین ZeroTrace{% endblock %}
+{% block title %}مرکز مانیتورینگ و داشبورد | پنل ادمین ZeroTrace{% endblock %}
 {% block content %}
-<h1 class="page-title">داشبورد</h1>
-<p class="page-sub">خلاصه‌ی وضعیت ربات و کاربران</p>
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="layout-dashboard" style="width:28px;height:28px;color:var(--accent);"></i>
+            داشبورد فرماندهی
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">پایش بلادرنگ آمار کاربران، تراکنش‌ها و سلامت سرورها</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; background:rgba(var(--accent-rgb), 0.1); border:1px solid var(--border-accent); padding:7px 14px; border-radius:999px;">
+        <span style="width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); animation: ztPulseGlow 1.5s infinite;"></span>
+        <span style="font-size:12px; font-weight:700; color:var(--accent);">سامانه فعال و پایدار</span>
+    </div>
+</div>
 
+<!-- Stat Cards with CountUp & Spotlight Hover -->
 <div class="cards-grid">
     <a href="{{ url_for('members_list') }}" class="stat-card">
-        <div class="stat-icon">👥</div>
-        <div class="stat-value">{{ users_count }}</div>
-        <div class="stat-label">کل اعضا</div>
+        <div class="stat-header">
+            <div class="stat-icon">
+                <i data-lucide="users" style="width:22px;height:22px;"></i>
+            </div>
+            <span class="stat-badge">کاربران</span>
+        </div>
+        <div class="stat-value" data-count="{{ users_count }}">{{ users_count }}</div>
+        <div class="stat-label">کل اعضای ثبت‌نام شده</div>
     </a>
 
     <a href="{{ url_for('pending_list') }}" class="stat-card {% if pending_count > 0 %}stat-card-alert{% endif %}">
-        <div class="stat-icon">🕵️</div>
-        <div class="stat-value">{{ pending_count }}</div>
-        <div class="stat-label">دیده نشده‌ها (فیش در انتظار)</div>
+        <div class="stat-header">
+            <div class="stat-icon" style="{% if pending_count > 0 %}background:rgba(var(--orange-rgb),0.15); border-color:var(--orange); color:var(--orange);{% endif %}">
+                <i data-lucide="receipt" style="width:22px;height:22px;"></i>
+            </div>
+            {% if pending_count > 0 %}
+            <span class="badge" style="background:var(--orange); animation:ztRadar 2s infinite;">اقدام فوری</span>
+            {% else %}
+            <span class="stat-badge">فیش‌ها</span>
+            {% endif %}
+        </div>
+        <div class="stat-value" data-count="{{ pending_count }}">{{ pending_count }}</div>
+        <div class="stat-label">دیده‌نشده‌ها (فیش‌های منتظر بررسی)</div>
     </a>
 
     <div class="stat-card">
-        <div class="stat-icon">💰</div>
-        <div class="stat-value">{{ "{:,}".format(total_balance) }}</div>
+        <div class="stat-header">
+            <div class="stat-icon">
+                <i data-lucide="wallet" style="width:22px;height:22px;"></i>
+            </div>
+            <span class="stat-badge">کیف پول</span>
+        </div>
+        <div class="stat-value" data-count="{{ total_balance }}">{{ "{:,}".format(total_balance) }}</div>
         <div class="stat-label">مجموع موجودی کیف‌پول‌ها (تومان)</div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon">📦</div>
-        <div class="stat-value">{{ total_services }}</div>
+        <div class="stat-header">
+            <div class="stat-icon">
+                <i data-lucide="landmark" style="width:22px;height:22px;"></i>
+            </div>
+            <span class="stat-badge">واریزی کل</span>
+        </div>
+        <div class="stat-value" data-count="{{ total_deposits }}">{{ "{:,}".format(total_deposits) }}</div>
+        <div class="stat-label">مجموع پول‌های واریزی تجمعی (تومان)</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon">
+                <i data-lucide="package-check" style="width:22px;height:22px;"></i>
+            </div>
+            <span class="stat-badge">کانفیگ‌ها</span>
+        </div>
+        <div class="stat-value" data-count="{{ total_services }}">{{ total_services }}</div>
         <div class="stat-label">مجموع سرویس‌های فعال</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-header">
+            <div class="stat-icon">
+                <i data-lucide="activity" style="width:22px;height:22px;"></i>
+            </div>
+            <span class="stat-badge">ترافیک</span>
+        </div>
+        <div class="stat-value" style="font-size:22px;">{{ charts.total_traffic_display }}</div>
+        <div class="stat-label">مصرف ترافیک کل سرورها (لحظه‌ای)</div>
     </div>
 </div>
 
 {% if pending_count > 0 %}
 <div class="notice-box">
-    ⚠️ در حال حاضر <strong>{{ pending_count }}</strong> فیش واریزی در انتظار بررسی است.
-    <a href="{{ url_for('pending_list') }}">همین الان بررسی کن ←</a>
+    <div style="display:flex; align-items:center; gap:14px;">
+        <div style="width:40px; height:40px; border-radius:12px; background:rgba(var(--orange-rgb), 0.2); display:flex; align-items:center; justify-content:center; color:var(--orange);">
+            <i data-lucide="alert-triangle" style="width:22px;height:22px;"></i>
+        </div>
+        <div>
+            <div style="font-weight:800; font-size:15px;">فیش واریزی جدید در انتظار تایید!</div>
+            <div style="font-size:13px; opacity:0.9;">هم‌اکنون <strong>{{ pending_count }}</strong> تراکنش نیاز به بررسی و تایید شما دارند.</div>
+        </div>
+    </div>
+    <a href="{{ url_for('pending_list') }}" class="btn btn-primary" style="background:var(--orange); box-shadow:0 4px 16px rgba(var(--orange-rgb),0.35);">
+        <span>بررسی فوری فیش‌ها</span>
+        <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+    </a>
 </div>
 {% endif %}
+
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:36px 0 16px;">
+    <h2 class="section-title" style="margin:0;">
+        <i data-lucide="line-chart" style="width:20px;height:20px;color:var(--accent);"></i>
+        نمودارهای تحلیلی و آماری
+    </h2>
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.04); padding:4px 10px; border-radius:8px;">
+        به‌روزرسانی خودکار
+    </span>
+</div>
+
+<div class="charts-grid">
+    <div class="chart-box">
+        <div class="chart-title">
+            <i data-lucide="user-plus" style="width:18px;height:18px;color:var(--accent);"></i>
+            <span>رشد کاربران (۱۴ روز اخیر)</span>
+        </div>
+        <div class="chart-canvas-wrap">
+            <canvas id="chartUserGrowth"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-box">
+        <div class="chart-title">
+            <i data-lucide="trending-up" style="width:18px;height:18px;color:var(--accent-strong);"></i>
+            <span>درآمد روزانه (۱۴ روز اخیر، تومان)</span>
+        </div>
+        <div class="chart-canvas-wrap">
+            <canvas id="chartRevenueDaily"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-box">
+        <div class="chart-title">
+            <i data-lucide="calendar" style="width:18px;height:18px;color:var(--green);"></i>
+            <span>درآمد ماهانه (۶ ماه اخیر، تومان)</span>
+        </div>
+        <div class="chart-canvas-wrap">
+            <canvas id="chartRevenueMonthly"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-box">
+        <div class="chart-title">
+            <i data-lucide="pie-chart" style="width:18px;height:18px;color:var(--orange);"></i>
+            <span>پرفروش‌ترین پکیج‌ها</span>
+        </div>
+        <div class="chart-canvas-wrap">
+            <canvas id="chartTopPackages"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const rootStyles = getComputedStyle(document.documentElement);
+        const cssVar = (name, fallback) => (rootStyles.getPropertyValue(name) || fallback).trim();
+
+        const chartTextColor = cssVar('--text-dim', '#94a3b8');
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const chartGridColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+        const accent = cssVar('--accent', '#6366f1');
+        const accentRgb = cssVar('--accent-rgb', '99, 102, 241');
+        const accentStrong = cssVar('--accent-strong', '#4f46e5');
+        const green = cssVar('--green', '#10b981');
+        const orange = cssVar('--orange', '#f59e0b');
+        const red = cssVar('--red', '#f43f5e');
+        const blue = cssVar('--blue', '#818cf8');
+
+        Chart.defaults.color = chartTextColor;
+        Chart.defaults.borderColor = chartGridColor;
+        Chart.defaults.font.family = "'Vazirmatn', sans-serif";
+        Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(15, 23, 42, 0.9)';
+        Chart.defaults.plugins.tooltip.titleFont = { family: "'Vazirmatn', sans-serif", weight: 'bold' };
+        Chart.defaults.plugins.tooltip.bodyFont = { family: "'Vazirmatn', sans-serif" };
+        Chart.defaults.plugins.tooltip.padding = 12;
+        Chart.defaults.plugins.tooltip.cornerRadius = 10;
+        Chart.defaults.plugins.tooltip.borderColor = 'rgba(255, 255, 255, 0.15)';
+        Chart.defaults.plugins.tooltip.borderWidth = 1;
+
+        // 1. User Growth Line Chart with Neon Gradient
+        const userGrowthCanvas = document.getElementById('chartUserGrowth');
+        if (userGrowthCanvas) {
+            const ctx1 = userGrowthCanvas.getContext('2d');
+            const gradient1 = ctx1.createLinearGradient(0, 0, 0, 220);
+            gradient1.addColorStop(0, `rgba(${accentRgb}, 0.45)`);
+            gradient1.addColorStop(1, `rgba(${accentRgb}, 0.0)`);
+
+            new Chart(userGrowthCanvas, {
+                type: 'line',
+                data: {
+                    labels: {{ charts.user_growth.labels | tojson }},
+                    datasets: [{
+                        label: 'کاربر جدید',
+                        data: {{ charts.user_growth.data | tojson }},
+                        borderColor: accent,
+                        borderWidth: 2.5,
+                        pointBackgroundColor: accent,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        backgroundColor: gradient1,
+                        tension: 0.4,
+                        fill: true,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    resizeDelay: 0,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: chartGridColor }, ticks: { precision: 0 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // 2. Daily Revenue Bar Chart with Gradient Bars
+        const revenueDailyCanvas = document.getElementById('chartRevenueDaily');
+        if (revenueDailyCanvas) {
+            const ctx2 = revenueDailyCanvas.getContext('2d');
+            const gradient2 = ctx2.createLinearGradient(0, 0, 0, 220);
+            gradient2.addColorStop(0, accent);
+            gradient2.addColorStop(1, `rgba(${accentRgb}, 0.2)`);
+
+            new Chart(revenueDailyCanvas, {
+                type: 'bar',
+                data: {
+                    labels: {{ charts.revenue_daily.labels | tojson }},
+                    datasets: [{
+                        label: 'درآمد (تومان)',
+                        data: {{ charts.revenue_daily.data | tojson }},
+                        backgroundColor: gradient2,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: accent,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    resizeDelay: 0,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: chartGridColor } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // 3. Monthly Revenue Bar Chart
+        const revenueMonthlyCanvas = document.getElementById('chartRevenueMonthly');
+        if (revenueMonthlyCanvas) {
+            const ctx3 = revenueMonthlyCanvas.getContext('2d');
+            const gradient3 = ctx3.createLinearGradient(0, 0, 0, 220);
+            gradient3.addColorStop(0, blue);
+            gradient3.addColorStop(1, 'rgba(59, 130, 246, 0.2)');
+
+            new Chart(revenueMonthlyCanvas, {
+                type: 'bar',
+                data: {
+                    labels: {{ charts.revenue_monthly.labels | tojson }},
+                    datasets: [{
+                        label: 'درآمد ماهانه (تومان)',
+                        data: {{ charts.revenue_monthly.data | tojson }},
+                        backgroundColor: gradient3,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: blue,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    resizeDelay: 0,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: chartGridColor } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // 4. Doughnut Chart for Top Packages
+        const topPackagesCanvas = document.getElementById('chartTopPackages');
+        if (topPackagesCanvas) {
+            new Chart(topPackagesCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: {{ charts.top_packages.labels | tojson }},
+                    datasets: [{
+                        data: {{ charts.top_packages.data | tojson }},
+                        backgroundColor: [accent, '#4f46e5', '#818cf8', '#a855f7', '#38bdf8', '#c084fc'],
+                        borderWidth: 2,
+                        borderColor: 'rgba(15, 23, 42, 0.8)',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    resizeDelay: 0,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } }
+                    },
+                    cutout: '68%'
+                }
+            });
+        }
+    });
+</script>
 {% endblock %}

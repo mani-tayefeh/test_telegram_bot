@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}لاگ فعالیت ادمین‌ها | ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="scroll-text" style="width:28px;height:28px;color:var(--accent);"></i>
+            گزارش فعالیت و ممیزی ادمین‌ها
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">ثبت و ردیابی شفاف تمام عملیات‌های انجام‌شده توسط ادمین اصلی و زیرادمین‌ها (۳۰۰ رویداد اخیر)</p>
+    </div>
+    {% if entries %}
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:6px 14px; border-radius:8px;">
+        {{ entries|length }} رویداد ثبت‌شده
+    </span>
+    {% endif %}
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th style="min-width:140px;">زمان دقیق</th>
+                <th style="min-width:140px;">ادمین مجری</th>
+                <th>شرح عملیات انجام‌شده</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in entries %}
+            <tr>
+                <td dir="ltr" style="font-size:12.5px; color:var(--text-dim); font-family:monospace;">
+                    <span style="display:inline-flex; align-items:center; gap:6px;">
+                        <i data-lucide="clock" style="width:13px;height:13px;color:var(--accent);"></i>
+                        {{ e.at }}
+                    </span>
+                </td>
+                <td>
+                    <span style="font-weight:700; color:#fff; display:inline-flex; align-items:center; gap:6px;">
+                        <i data-lucide="shield" style="width:14px;height:14px;color:var(--blue);"></i>
+                        {{ e.admin_id }}
+                    </span>
+                </td>
+                <td style="color:var(--text); line-height:1.5;">{{ e.detail }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" class="empty-row">
+                    <div style="padding:30px 10px;">
+                        <i data-lucide="file-text" style="width:36px;height:36px;color:var(--text-muted);margin:0 auto 10px;display:block;"></i>
+                        هنوز هیچ رویدادی در سیستم ثبت نشده است.
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

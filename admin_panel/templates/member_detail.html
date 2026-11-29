@@ -1,58 +1,209 @@
 {% extends "base.html" %}
-{% block title %}مدیریت کاربر {{ user_id }} | پنل ادمین ZeroTrace{% endblock %}
+{% block title %}پروفایل و مدیریت کاربر {{ user_id }} | ZeroTrace{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="مسیر صفحه">
+    <a href="{{ url_for('dashboard') }}">
+        <i data-lucide="layout-dashboard" style="width:14px;height:14px;"></i>
+        داشبورد
+    </a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{{ url_for('members_list') }}">
+        <i data-lucide="users" style="width:14px;height:14px;"></i>
+        اعضا
+    </a>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-current" dir="ltr">{{ user_id }}</span>
+</nav>
+{% endblock %}
+
 {% block content %}
-<a class="back-link" href="{{ url_for('members_list') }}">← بازگشت به لیست اعضا</a>
+<a class="back-link" href="{{ url_for('members_list') }}">
+    <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+    بازگشت به فهرست اعضا
+</a>
 
-<h1 class="page-title" dir="ltr">{{ user_id }}</h1>
-<p class="page-sub">مدیریت موجودی و سرویس‌های این کاربر</p>
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title" dir="ltr" style="font-family:monospace; font-size:26px;">
+            <i data-lucide="user-cog" style="width:28px;height:28px;color:var(--accent);"></i>
+            {{ user_id }}
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">مدیریت حساب، شارژ و برداشت موجودی، مسدودسازی و سرویس‌ها</p>
+    </div>
+    <div>
+        {% if info.get('is_banned') %}
+        <span class="status-pill status-banned" style="padding:8px 16px; font-size:13px;">
+            <i data-lucide="shield-ban" style="width:16px;height:16px;"></i>
+            حساب کاربری مسدود است
+        </span>
+        {% else %}
+        <span class="status-pill status-active" style="padding:8px 16px; font-size:13px;">
+            <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+            حساب کاربری فعال و مجاز
+        </span>
+        {% endif %}
+    </div>
+</div>
 
+<!-- User Summary Stats Grid -->
 <div class="summary-row">
     <div class="summary-box">
-        <div class="summary-label">💰 موجودی فعلی</div>
-        <div class="summary-value">{{ "{:,}".format(info.balance) }} تومان</div>
+        <div class="summary-label">
+            <i data-lucide="wallet" style="width:15px;height:15px;color:var(--accent);"></i>
+            موجودی فعلی کیف پول
+        </div>
+        <div class="summary-value" style="color:var(--accent);">{{ "{:,}".format(info.balance) }} <span style="font-size:13px;font-weight:500;">تومان</span></div>
     </div>
+
     <div class="summary-box">
-        <div class="summary-label">📦 سرویس‌های فعال</div>
-        <div class="summary-value">{{ info.services|length }} عدد</div>
+        <div class="summary-label">
+            <i data-lucide="package" style="width:15px;height:15px;color:var(--blue);"></i>
+            سرویس‌های خریداری‌شده
+        </div>
+        <div class="summary-value">{{ info.services|length }} <span style="font-size:13px;font-weight:500;">عدد</span></div>
     </div>
+
+    <div class="summary-box">
+        <div class="summary-label">
+            <i data-lucide="landmark" style="width:15px;height:15px;color:var(--green);"></i>
+            مجموع کل واریزی‌ها
+        </div>
+        <div class="summary-value">{{ "{:,}".format(info.get('total_deposited', 0)) }} <span style="font-size:13px;font-weight:500;">تومان</span></div>
+    </div>
+
+    <div class="summary-box">
+        <div class="summary-label">
+            <i data-lucide="calendar" style="width:15px;height:15px;color:var(--text-dim);"></i>
+            تاریخ عضویت
+        </div>
+        <div class="summary-value" dir="ltr" style="font-size:15px; font-weight:600;">{{ info.get('joined_at', 'نامشخص') }}</div>
+    </div>
+
+    {% if info.get('referred_by') %}
+    <div class="summary-box">
+        <div class="summary-label">
+            <i data-lucide="share-2" style="width:15px;height:15px;color:var(--orange);"></i>
+            معرف (Referrer)
+        </div>
+        <div class="summary-value" dir="ltr" style="font-size:15px;">
+            <a href="{{ url_for('member_detail', user_id=info.referred_by) }}" style="color:var(--accent); text-decoration:underline;">
+                {{ info.referred_by }}
+            </a>
+        </div>
+    </div>
+    {% endif %}
 </div>
 
+<!-- Action Cards Grid -->
 <div class="action-grid">
+    <!-- Increase Balance -->
     <form class="action-card" method="POST" action="{{ url_for('increase_balance', user_id=user_id) }}">
-        <div class="action-title">💰 افزایش موجودی</div>
+        <div class="action-title">
+            <i data-lucide="plus-circle" style="width:18px;height:18px;color:var(--accent);"></i>
+            افزایش موجودی (شارژ)
+        </div>
         <input type="number" name="amount" placeholder="مبلغ به تومان" min="1" required>
-        <button type="submit" class="btn btn-primary">افزایش بده</button>
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="check" style="width:15px;height:15px;"></i>
+            افزایش موجودی
+        </button>
     </form>
 
+    <!-- Withdraw Balance -->
     <form class="action-card" method="POST" action="{{ url_for('withdraw_balance', user_id=user_id) }}">
-        <div class="action-title">💸 برداشت از حساب</div>
+        <div class="action-title">
+            <i data-lucide="minus-circle" style="width:18px;height:18px;color:var(--orange);"></i>
+            برداشت و کسر موجودی
+        </div>
         <input type="number" name="amount" placeholder="مبلغ به تومان" min="1" required>
-        <button type="submit" class="btn btn-warning">برداشت کن</button>
+        <button type="submit" class="btn btn-secondary" style="width:100%; border-color:rgba(var(--orange-rgb),0.4); color:var(--orange);">
+            <i data-lucide="arrow-down-left" style="width:15px;height:15px;"></i>
+            کسر از حساب
+        </button>
     </form>
 
+    <!-- Zero Balance -->
     <form class="action-card" method="POST" action="{{ url_for('zero_balance', user_id=user_id) }}"
-          onsubmit="return confirm('مطمئنی می‌خوای موجودی این کاربر صفر بشه؟');">
-        <div class="action-title">🚫 صفر کردن حساب</div>
-        <p class="action-desc">کل موجودی کیف پول این کاربر صفر می‌شود.</p>
-        <button type="submit" class="btn btn-danger">صفر کن</button>
+          data-confirm="آیا مطمئن هستید که می‌خواهید موجودی کاربر {{ user_id }} را صفر کنید؟ این عمل غیرقابل بازگشت است."
+          data-confirm-danger="true">
+        <div class="action-title">
+            <i data-lucide="rotate-ccw" style="width:18px;height:18px;color:var(--red);"></i>
+            صفر کردن حساب
+        </div>
+        <p class="action-desc">کل موجودی کیف پول این کاربر در لحظه صفر می‌شود.</p>
+        <button type="submit" class="btn btn-danger" style="width:100%;">
+            <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
+            صفر کردن موجودی
+        </button>
+    </form>
+
+    <!-- Toggle Ban Status -->
+    <form class="action-card" method="POST" action="{{ url_for('toggle_ban_user', user_id=user_id) }}"
+          data-confirm="آیا از تغییر وضعیت مسدودیت کاربر {{ user_id }} اطمینان دارید؟"
+          data-confirm-danger="{% if not info.get('is_banned') %}true{% else %}false{% endif %}">
+        <div class="action-title">
+            <i data-lucide="shield-alert" style="width:18px;height:18px;color:{% if info.get('is_banned') %}var(--green){% else %}var(--red){% endif %};"></i>
+            {% if info.get('is_banned') %}رفع مسدودیت کاربر{% else %}مسدودسازی دسترسی کاربر{% endif %}
+        </div>
+        <p class="action-desc">
+            {% if info.get('is_banned') %}
+            کاربر مسدود است. با کلیک، دسترسی کاربر به ربات مجدداً فعال می‌شود.
+            {% else %}
+            با مسدود کردن، کاربر به منوها و سرویس‌های ربات دسترسی نخواهد داشت.
+            {% endif %}
+        </p>
+        <button type="submit" class="btn {% if info.get('is_banned') %}btn-primary{% else %}btn-danger{% endif %}" style="width:100%;">
+            {% if info.get('is_banned') %}
+            <i data-lucide="check-shield" style="width:15px;height:15px;"></i>
+            رفع مسدودیت حساب
+            {% else %}
+            <i data-lucide="ban" style="width:15px;height:15px;"></i>
+            مسدود کردن کاربر
+            {% endif %}
+        </button>
+    </form>
+
+    <!-- Send Direct Telegram Message -->
+    <form class="action-card" method="POST" action="{{ url_for('single_message') }}" style="grid-column: 1 / -1;">
+        <div class="action-title">
+            <i data-lucide="send" style="width:18px;height:18px;color:var(--blue);"></i>
+            ارسال پیام مستقیم اختصاصی به کاربر در تلگرام
+        </div>
+        <input type="hidden" name="user_id" value="{{ user_id }}">
+        <p class="action-desc">این پیام مستقیماً از طریق ربات تلگرام برای این کاربر ارسال خواهد شد.</p>
+        <textarea name="text" rows="3" placeholder="متن پیام خود را بنویسید..." required style="margin-bottom:12px;"></textarea>
+        <button type="submit" class="btn btn-primary">
+            <i data-lucide="send" style="width:15px;height:15px;"></i>
+            ارسال پیام تلگرامی
+        </button>
     </form>
 </div>
 
-<h2 class="section-title">📦 سرویس‌های فعال</h2>
+<!-- Active Services Section -->
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:36px 0 16px;">
+    <h2 class="section-title" style="margin:0;">
+        <i data-lucide="hard-drive" style="width:20px;height:20px;color:var(--accent);"></i>
+        کانفیگ‌ها و سرویس‌های فعال کاربر
+    </h2>
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:4px 10px; border-radius:8px;">
+        {{ services_view|length if services_view else 0 }} سرویس
+    </span>
+</div>
+
 {% if services_view %}
 <div class="table-wrap">
     <table>
         <thead>
             <tr>
-                <th>نام سرویس</th>
-                <th>بسته</th>
-                <th>زمان ثبت</th>
-                <th>زمان پایان</th>
+                <th>نام کانفیگ</th>
+                <th>پلن / بسته</th>
+                <th>تاریخ ثبت</th>
+                <th>انقضا</th>
                 <th>حجم کل</th>
                 <th>حجم مصرفی</th>
                 <th>باقیمانده</th>
                 <th>وضعیت</th>
-                <th></th>
+                <th>حذف</th>
             </tr>
         </thead>
         <tbody>
@@ -60,18 +211,25 @@
             {% set service = item.service %}
             {% set view = item.view %}
             <tr>
-                <td>{{ service.name }}</td>
+                <td><strong style="color:#fff;">{{ service.name }}</strong></td>
                 <td>{{ service.package_label or '—' }}</td>
-                <td dir="ltr">{{ view.reg_date_text }}</td>
-                <td dir="ltr">{{ view.end_date_text }}</td>
-                <td dir="ltr">{{ view.total_display }}</td>
-                <td dir="ltr">{{ view.used_display }}{% if not view.is_live %} <span title="این عدد کش‌شده است، نه لحظه‌ای">(کش)</span>{% endif %}</td>
-                <td dir="ltr">{{ view.remaining_display }}</td>
-                <td>{{ view.status_text }}</td>
+                <td dir="ltr" style="font-size:12.5px; color:var(--text-dim);">{{ view.reg_date_text }}</td>
+                <td dir="ltr" style="font-size:12.5px; color:var(--text-dim);">{{ view.end_date_text }}</td>
+                <td dir="ltr" style="font-weight:700;">{{ view.total_display }}</td>
+                <td dir="ltr">{{ view.used_display }}{% if not view.is_live %} <span style="font-size:11px; color:var(--text-muted);">(کش)</span>{% endif %}</td>
+                <td dir="ltr" style="color:var(--accent); font-weight:700;">{{ view.remaining_display }}</td>
+                <td>
+                    <span class="status-pill {% if 'فعال' in view.status_text %}status-active{% else %}status-expired{% endif %}">
+                        {{ view.status_text }}
+                    </span>
+                </td>
                 <td>
                     <form method="POST" action="{{ url_for('remove_service', user_id=user_id, index=loop.index0) }}"
-                          onsubmit="return confirm('این سرویس حذف بشه؟');">
-                        <button type="submit" class="btn btn-small btn-danger">حذف</button>
+                          data-confirm="آیا از حذف سرویس «{{ service.name }}» کاربر مطمئن هستید؟"
+                          data-confirm-danger="true">
+                        <button type="submit" class="btn btn-small btn-danger" title="حذف این سرویس">
+                            <i data-lucide="trash" style="width:12px;height:12px;"></i>
+                        </button>
                     </form>
                 </td>
             </tr>
@@ -80,6 +238,9 @@
     </table>
 </div>
 {% else %}
-<p class="empty-note">این کاربر هیچ سرویس فعالی ندارد.</p>
+<div class="action-card" style="text-align:center; padding:36px 20px; color:var(--text-dim);">
+    <i data-lucide="package-open" style="width:36px;height:36px;color:var(--text-muted);margin:0 auto 10px;display:block;"></i>
+    این کاربر در حال حاضر هیچ سرویس فعالی ندارد.
+</div>
 {% endif %}
 {% endblock %}

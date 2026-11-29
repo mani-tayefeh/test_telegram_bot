@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}مدیریت ادمین‌ها و دسترسی‌ها | ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="shield-alert" style="width:28px;height:28px;color:var(--accent);"></i>
+            تعریف ادمین و سطح دسترسی
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">تعریف ادمین‌های زیرمجموعه با رمز اختصاصی و تعیین دسترسی دقیق به بخش‌های پنل</p>
+    </div>
+</div>
+
+{% if new_admin_password %}
+<div class="new-password-box">
+    <div class="title">
+        <i data-lucide="check-circle" style="width:20px;height:20px;color:var(--green);display:inline;vertical-align:middle;margin-left:6px;"></i>
+        رمز عبور اختصاصی برای «{{ new_admin_username }}» ساخته شد
+    </div>
+    <p class="action-desc" style="margin:0; color:#fff;">
+        این رمز عبور فقط همین یک‌بار نمایش داده می‌شود — لطفاً آن را کپی کرده و به ادمین تحویل دهید.
+    </p>
+    <div class="new-password-row">
+        <span class="new-password-value" id="newAdminPasswordValue">{{ new_admin_password }}</span>
+        <button type="button" class="btn btn-primary" onclick="ztCopyPassword()">
+            <i data-lucide="copy" style="width:15px;height:15px;"></i>
+            کپی رمز عبور
+        </button>
+    </div>
+</div>
+<script>
+    function ztCopyPassword() {
+        var text = document.getElementById('newAdminPasswordValue').innerText;
+        navigator.clipboard.writeText(text).then(function () {
+            if (window.ztToast) window.ztToast('رمز عبور اختصاصی کپی شد.', 'success');
+        });
+    }
+</script>
+{% endif %}
+
+<div class="action-grid">
+    <form class="action-card" method="POST" action="{{ url_for('create_admin') }}" style="grid-column: 1 / -1;">
+        <div class="action-title">
+            <i data-lucide="user-plus" style="width:20px;height:20px;color:var(--accent);"></i>
+            ایجاد حساب ادمین جدید
+        </div>
+
+        <div style="margin-bottom:14px; max-width:400px;">
+            <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">نام کاربری / نام ادمین:</label>
+            <input type="text" name="username" placeholder="مثلاً پشتیبان فنی یا علی" maxlength="40" required>
+        </div>
+        <p class="action-desc">رمز عبور به شکل رمزنگاری‌شده و تصادفی تولید خواهد شد.</p>
+
+        <p class="action-desc" style="margin-top:14px; font-weight:700; color:#fff;">
+            بخش‌های مجاز برای دسترسی این ادمین را علامت بزنید:
+        </p>
+        <div class="permission-grid">
+            {% for key, label, icon in permission_defs %}
+            <label class="permission-chip">
+                <input type="checkbox" name="permissions" value="{{ key }}">
+                <span>{{ icon }} {{ label }}</span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+            ایجاد ادمین با این دسترسی‌ها
+        </button>
+    </form>
+</div>
+
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:36px 0 16px;">
+    <h2 class="section-title" style="margin:0;">
+        <i data-lucide="users" style="width:20px;height:20px;color:var(--accent);"></i>
+        فهرست ادمین‌های فعال و سطح دسترسی‌ها
+    </h2>
+    {% if admins %}
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:4px 10px; border-radius:8px;">
+        {{ admins|length }} ادمین
+    </span>
+    {% endif %}
+</div>
+
+{% if admins %}
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>نام ادمین</th>
+                <th>بخش‌های مجاز</th>
+                <th>وضعیت حساب</th>
+                <th>تاریخ ثبت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in admins %}
+            <tr>
+                <td><strong style="color:#fff; font-size:14px;">{{ a.username }}</strong></td>
+                <td>
+                    <div class="permission-badges">
+                        {% for key, label, icon in permission_defs %}
+                            {% if key in a.permissions %}
+                                <span class="permission-badge">{{ icon }} {{ label }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </td>
+                <td>
+                    {% if a.active %}
+                        <span class="status-pill status-active">فعال</span>
+                    {% else %}
+                        <span class="status-pill status-expired">غیرفعال</span>
+                    {% endif %}
+                </td>
+                <td dir="ltr" style="font-size:12.5px; color:var(--text-dim);">{{ a.created_at }}</td>
+                <td>
+                    <div class="admin-actions-row">
+                        <button type="button" class="btn btn-secondary btn-small" onclick="ztToggleEdit('perm-{{ a.id }}')">
+                            <i data-lucide="edit-3" style="width:13px;height:13px;"></i>
+                            ویرایش دسترسی
+                        </button>
+
+                        <form method="POST" action="{{ url_for('toggle_admin', admin_id=a.id) }}">
+                            {% if a.active %}
+                                <button type="submit" class="btn btn-secondary btn-small" style="color:var(--orange);">غیرفعال‌سازی</button>
+                            {% else %}
+                                <button type="submit" class="btn btn-secondary btn-small" style="color:var(--green);">فعال‌سازی</button>
+                            {% endif %}
+                        </form>
+
+                        <form method="POST" action="{{ url_for('reset_admin_password', admin_id=a.id) }}"
+                              data-confirm="آیا می‌خواهید رمز جدید برای «{{ a.username }}» بسازید؟ رمز قبلی باطل خواهد شد.">
+                            <button type="submit" class="btn btn-secondary btn-small">رمز جدید</button>
+                        </form>
+
+                        <form method="POST" action="{{ url_for('delete_admin', admin_id=a.id) }}"
+                              data-confirm="آیا از حذف کامل ادمین «{{ a.username }}» اطمینان دارید؟"
+                              data-confirm-danger="true">
+                            <button type="submit" class="btn btn-danger btn-small" title="حذف این ادمین">
+                                <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            <tr class="admin-edit-perms" id="perm-{{ a.id }}">
+                <td colspan="5" style="padding:16px;">
+                    <form method="POST" action="{{ url_for('update_admin_permissions', admin_id=a.id) }}" class="action-card" style="max-width:540px; margin:0 auto;">
+                        <div class="action-title">ویرایش سطح دسترسی ادمین «{{ a.username }}»</div>
+                        <div class="permission-grid">
+                            {% for key, label, icon in permission_defs %}
+                            <label class="permission-chip">
+                                <input type="checkbox" name="permissions" value="{{ key }}" {% if key in a.permissions %}checked{% endif %}>
+                                <span>{{ icon }} {{ label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-small">
+                            <i data-lucide="check" style="width:14px;height:14px;"></i>
+                            ذخیره تغییرات دسترسی
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="action-card" style="text-align:center; padding:36px 20px; color:var(--text-dim);">
+    <i data-lucide="shield-off" style="width:36px;height:36px;color:var(--text-muted);margin:0 auto 10px;display:block;"></i>
+    هنوز هیچ زیرادمینی تعریف نشده است.
+</div>
+{% endif %}
+
+<script>
+    function ztToggleEdit(rowId) {
+        var row = document.getElementById(rowId);
+        if (row) row.classList.toggle('open');
+    }
+</script>
+{% endblock %}

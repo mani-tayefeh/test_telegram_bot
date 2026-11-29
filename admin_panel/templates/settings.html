@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}تنظیمات بات | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="sliders" style="width:28px;height:28px;color:var(--accent);"></i>
+            تنظیمات عمومی ربات تلگرام
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">تغییر لحظه‌ای شماره کارت بانکی، سقف و کف مبالغ واریز و اکانت پشتیبانی بدون نیاز به ری‌استارت سرور</p>
+    </div>
+</div>
+
+<div class="action-grid" style="grid-template-columns: 1fr; max-width: 680px;">
+    <form class="action-card" method="POST" action="{{ url_for('settings_page') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <!-- Card Info -->
+        <div class="action-title" style="color:var(--accent);">
+            <i data-lucide="credit-card" style="width:20px;height:20px;"></i>
+            مشخصات کارت بانکی دریافت وجه
+        </div>
+        
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">شماره کارت بانکی (۱۶ رقم):</label>
+            <input type="text" name="card_number" value="{{ settings.get('card_number', '') }}" placeholder="مثلاً 603799..." dir="ltr" style="font-family:monospace; font-size:16px; font-weight:700; letter-spacing:2px;" required>
+        </div>
+
+        <div style="margin-bottom:20px;">
+            <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">نام و نام خانوادگی صاحب حساب:</label>
+            <input type="text" name="card_holder" value="{{ settings.get('card_holder', '') }}" placeholder="نام صاحب کارت" required>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+
+        <!-- Limits -->
+        <div class="action-title" style="color:var(--orange);">
+            <i data-lucide="shield-alert" style="width:20px;height:20px;"></i>
+            محدودیت‌های حداقل و حداکثر شارژ (تومان)
+        </div>
+
+        <div class="form-row-2col" style="margin-bottom:20px;">
+            <div>
+                <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">حداقل مبلغ واریزی:</label>
+                <input type="number" name="min_deposit" value="{{ settings.get('min_deposit', 10000) }}" min="1000" step="1000" required>
+            </div>
+            <div>
+                <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">حداکثر مبلغ واریزی:</label>
+                <input type="number" name="max_deposit" value="{{ settings.get('max_deposit', 1000000) }}" min="1000" step="1000" required>
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+
+        <!-- Support Info -->
+        <div class="action-title" style="color:var(--blue);">
+            <i data-lucide="headphones" style="width:20px;height:20px;"></i>
+            راه‌های ارتباطی و پشتیبانی
+        </div>
+
+        <div style="margin-bottom:24px;">
+            <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">آیدی یا کانال پشتیبانی تلگرام:</label>
+            <input type="text" name="support_contact" value="{{ settings.get('support_contact', '') }}" placeholder="@ZeroTrace_Admin" dir="ltr" style="font-family:monospace;" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:13px;">
+            <i data-lucide="save" style="width:16px;height:16px;"></i>
+            ذخیره و اعمال آنی تنظیمات در ربات
+        </button>
+    </form>
+</div>
+{% endblock %}

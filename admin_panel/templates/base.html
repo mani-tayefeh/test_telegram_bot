@@ -3,60 +3,718 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}پنل ادمین ZeroTrace{% endblock %}</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <script>
+        // Set Indigo palette and user theme preference before first paint
+        (function () {
+            try {
+                var theme = localStorage.getItem('zt-theme');
+                document.documentElement.setAttribute('data-theme', (theme === 'light' || theme === 'dark') ? theme : 'dark');
+                document.documentElement.setAttribute('data-palette', 'indigo');
+
+                if (localStorage.getItem('zt-sidebar-collapsed') === '1') {
+                    document.documentElement.classList.add('sidebar-collapsed-init');
+                }
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-palette', 'indigo');
+            }
+        })();
+    </script>
+    <title>{% block title %}ZeroTrace | پنل مدیریت سایبری{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-    {% if session.get('logged_in') %}
-    <div class="layout">
-        <aside class="sidebar">
-            <div class="brand">
-                <span class="brand-icon">⚡️</span>
-                <span class="brand-name">ZeroTrace<br>پنل ادمین</span>
+    <!-- Interactive Ambient Canvas & Background Mesh Orbs -->
+    <canvas id="ambientCanvas"></canvas>
+    <div class="ambient-glow-layer">
+        <div class="ambient-orb ambient-orb-1"></div>
+        <div class="ambient-orb ambient-orb-2"></div>
+    </div>
+
+    <!-- Site Preloader -->
+    <div class="site-loader" id="siteLoader">
+        <div class="site-loader-mark">
+            <div class="site-loader-spinner"></div>
+            <i data-lucide="shield-alert" class="site-loader-icon"></i>
+        </div>
+    </div>
+
+    <!-- Navigation Progress Indicator -->
+    <div class="top-progress" id="topProgress"></div>
+
+    <!-- Toast Notification Container -->
+    <div class="zt-toast-container" id="ztToastContainer"></div>
+
+    <!-- Interactive Glassmorphic Modal -->
+    <div class="zt-modal-overlay" id="ztModal" role="dialog" aria-modal="true">
+        <div class="zt-modal-box">
+            <div class="zt-modal-icon-wrap modal-type-primary" id="ztModalIconWrap">
+                <i data-lucide="alert-circle" id="ztModalIcon"></i>
             </div>
+            <div class="zt-modal-title" id="ztModalTitle">تایید عملیات</div>
+            <div class="zt-modal-text" id="ztModalText">آیا از انجام این عملیات اطمینان دارید؟</div>
+            <div class="zt-modal-actions">
+                <button type="button" class="btn btn-secondary" id="ztModalCancelBtn">انصراف</button>
+                <button type="button" class="btn btn-primary" id="ztModalConfirmBtn">تایید و ادامه</button>
+            </div>
+        </div>
+    </div>
+
+    {% if session.get('logged_in') %}
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-top">
+                <a href="{{ url_for('dashboard') }}" class="brand">
+                    <div class="brand-icon-box">
+                        <i data-lucide="shield-check"></i>
+                    </div>
+                    <div class="brand-name">
+                        ZeroTrace
+                        <span class="brand-name-sub">Core Admin</span>
+                    </div>
+                </a>
+                <button type="button" class="collapse-btn" id="collapseBtn" title="جمع / باز کردن منو" aria-label="جمع کردن منو">
+                    <i data-lucide="chevron-right"></i>
+                </button>
+                <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" title="بستن منو" aria-label="بستن منو">
+                    <i data-lucide="x" style="width:18px;height:18px;"></i>
+                </button>
+            </div>
+
             <nav class="nav">
-                <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
-                    🏠 داشبورد
-                </a>
-                <a href="{{ url_for('members_list') }}" class="nav-link {% if request.endpoint in ['members_list', 'member_detail'] %}active{% endif %}">
-                    👥 اعضا
-                </a>
-                <a href="{{ url_for('pending_list') }}" class="nav-link {% if request.endpoint == 'pending_list' %}active{% endif %}">
-                    🕵️ دیده نشده‌ها
-                    {% if nav_pending_count > 0 %}
-                        <span class="badge">{{ nav_pending_count }}</span>
+                {% for item in nav_sections %}
+                {% set icon_name = 'layout-dashboard' %}
+                {% if 'members' in item.url %}{% set icon_name = 'users' %}
+                {% elif 'pending' in item.url %}{% set icon_name = 'receipt' %}
+                {% elif 'discounts' in item.url %}{% set icon_name = 'ticket-percent' %}
+                {% elif 'referrals' in item.url %}{% set icon_name = 'share-2' %}
+                {% elif 'tickets' in item.url %}{% set icon_name = 'life-buoy' %}
+                {% elif 'activity_log' in item.url %}{% set icon_name = 'scroll-text' %}
+                {% elif 'data' in item.url %}{% set icon_name = 'database' %}
+                {% elif 'messages' in item.url %}{% set icon_name = 'send' %}
+                {% elif 'settings' in item.url %}{% set icon_name = 'sliders' %}
+                {% elif 'packages' in item.url %}{% set icon_name = 'package' %}
+                {% elif 'admins' in item.url %}{% set icon_name = 'shield-alert' %}
+                {% endif %}
+                
+                <a href="{{ item.url }}" class="nav-link {% if item.active %}active{% endif %}" title="{{ item.label }}">
+                    <span class="nav-link-main">
+                        <span class="nav-icon"><i data-lucide="{{ icon_name }}"></i></span>
+                        <span class="nav-label">{{ item.label }}</span>
+                    </span>
+                    {% if item.badge %}
+                        <span class="badge">{{ item.badge }}</span>
                     {% endif %}
                 </a>
+                {% endfor %}
             </nav>
-            <a href="{{ url_for('logout') }}" class="logout-link">🚪 خروج</a>
+
+            <div class="current-admin-label" title="ادمین جاری">
+                <span class="nav-icon"><i data-lucide="user-check"></i></span>
+                <span class="nav-label">{{ admin_display_name }}</span>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-link" title="خروج">
+                <span class="nav-icon"><i data-lucide="log-out"></i></span>
+                <span class="nav-label">خروج از سیستم</span>
+            </a>
         </aside>
 
+        <!-- Main Content Area -->
         <main class="content">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="flash-wrap">
-                        {% for category, message in messages %}
-                            <div class="flash flash-{{ category }}">{{ message }}</div>
-                        {% endfor %}
+            <div class="topbar">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button type="button" class="icon-btn icon-btn-round hamburger-btn" id="hamburgerBtn" title="منوی پنل" aria-label="باز کردن منو">
+                        <i data-lucide="menu" style="width:20px;height:20px;"></i>
+                    </button>
+                    <button type="button" class="search-trigger" id="searchTriggerBtn">
+                        <i data-lucide="search" style="width:16px;height:16px;"></i>
+                        <span>جستجوی سریع…</span>
+                        <span class="kbd-hint">Ctrl + K</span>
+                    </button>
+                </div>
+
+                <div class="topbar-right">
+                    <!-- Notifications -->
+                    <div class="notif-wrap">
+                        {% set total_alerts = nav_pending_count + nav_open_tickets_count %}
+                        <button type="button" class="icon-btn icon-btn-round" id="notifBtn" aria-haspopup="true" aria-expanded="false" title="اعلان‌ها">
+                            <i data-lucide="bell" style="width:18px;height:18px;"></i>
+                            {% if total_alerts > 0 %}<span class="badge notif-badge">{{ total_alerts }}</span>{% endif %}
+                        </button>
+                        <div class="notif-dropdown" id="notifDropdown">
+                            <div class="notif-dropdown-title">اعلان‌های سیستم</div>
+                            {% if nav_pending_count > 0 %}
+                            <a href="{{ url_for('pending_list') }}" class="notif-item">
+                                <span style="display:flex;align-items:center;gap:8px;">
+                                    <i data-lucide="receipt" style="width:15px;height:15px;color:var(--orange);"></i>
+                                    فیش در انتظار بررسی
+                                </span>
+                                <span class="badge">{{ nav_pending_count }}</span>
+                            </a>
+                            {% endif %}
+                            {% if nav_open_tickets_count > 0 %}
+                            <a href="{{ url_for('tickets_page') }}" class="notif-item">
+                                <span style="display:flex;align-items:center;gap:8px;">
+                                    <i data-lucide="life-buoy" style="width:15px;height:15px;color:var(--blue);"></i>
+                                    تیکت باز کاربر
+                                </span>
+                                <span class="badge">{{ nav_open_tickets_count }}</span>
+                            </a>
+                            {% endif %}
+                            {% if total_alerts == 0 %}
+                            <div class="notif-empty">تمامی موارد بررسی شده‌اند ✨</div>
+                            {% endif %}
+                        </div>
                     </div>
-                {% endif %}
-            {% endwith %}
+
+                    <!-- Dark / Light Mode Toggle -->
+                    <button type="button" class="icon-btn icon-btn-round" id="themeToggleBtn" title="تغییر تم تاریک / روشن">
+                        <i data-lucide="moon" id="themeIconMoon" style="width:18px;height:18px;"></i>
+                        <i data-lucide="sun" id="themeIconSun" style="width:18px;height:18px;display:none;"></i>
+                    </button>
+                </div>
+            </div>
+
+            {% block breadcrumb %}{% endblock %}
             {% block content %}{% endblock %}
         </main>
     </div>
+
+    <!-- Raycast / Linear Style Command Palette (Ctrl+K) -->
+    <div class="command-overlay" id="commandOverlay">
+        <div class="command-palette" role="dialog" aria-modal="true" aria-label="جستجوی سریع">
+            <div class="command-input-row">
+                <span class="command-input-icon"><i data-lucide="search" style="width:18px;height:18px;"></i></span>
+                <input type="text" id="commandInput" class="command-input" placeholder="جستجو در صفحات پنل، یا آیدی عددی کاربر..." autocomplete="off">
+                <span class="command-esc">ESC</span>
+            </div>
+            <div class="command-results" id="commandResults"></div>
+        </div>
+    </div>
+
+    <script type="application/json" id="navSearchData">
+        {{ nav_sections | tojson }}
+    </script>
+    <script>
+        window.ZT_MEMBERS_SEARCH_URL = "{{ url_for('members_list') }}";
+    </script>
     {% else %}
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="flash-wrap flash-wrap-standalone">
-                    {% for category, message in messages %}
-                        <div class="flash flash-{{ category }}">{{ message }}</div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
         {% block content_standalone %}{% endblock %}
     {% endif %}
+
+    <!-- Flashed messages to auto-toast conversion -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <script>
+                window.ZT_INITIAL_FLASHES = {{ messages | tojson }};
+            </script>
+        {% endif %}
+    {% endwith %}
+
+    <!-- ==========================================================================
+         Client-Side Motion Graphics & Cross-Device Interactivity
+         ========================================================================== -->
+    <script>
+        (function () {
+            // Initialize Lucide Icons
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+
+            // ---- Site Loader (Preloader) ----
+            var loader = document.getElementById('siteLoader');
+            function hideLoader() {
+                if (!loader || loader.classList.contains('hidden')) return;
+                loader.classList.add('hidden');
+            }
+            if (loader) {
+                if (document.readyState === 'complete') {
+                    setTimeout(hideLoader, 200);
+                } else {
+                    window.addEventListener('load', function () { setTimeout(hideLoader, 200); });
+                }
+                window.addEventListener('pageshow', function (e) {
+                    if (e.persisted) hideLoader();
+                });
+            }
+
+            // ---- Top Progress Bar on Link Navigation ----
+            var progress = document.getElementById('topProgress');
+            function startProgress() {
+                if (!progress) return;
+                progress.style.transition = 'none';
+                progress.style.width = '0%';
+                progress.style.opacity = '1';
+                void progress.offsetWidth;
+                progress.style.transition = 'width .4s cubic-bezier(.16,1,.3,1), opacity .2s ease';
+                progress.style.width = '80%';
+            }
+            document.addEventListener('click', function (e) {
+                var link = e.target.closest('a[href]');
+                if (!link) return;
+                var href = link.getAttribute('href');
+                if (!href || href.charAt(0) === '#' || link.target === '_blank') return;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                startProgress();
+            });
+
+            // ---- Responsive Mobile / Tablet Sidebar Drawer ----
+            var sidebar = document.getElementById('sidebar');
+            var hamburgerBtn = document.getElementById('hamburgerBtn');
+            var sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+            var sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+            window.notifyLayoutResize = function () {
+                window.dispatchEvent(new Event('resize'));
+                if (window.Chart && window.Chart.instances) {
+                    Object.values(window.Chart.instances).forEach(function (inst) {
+                        try { inst.resize(); } catch (e) {}
+                    });
+                }
+            };
+
+            function openMobileSidebar() {
+                if (sidebar) sidebar.classList.add('mobile-open');
+                if (sidebarBackdrop) sidebarBackdrop.classList.add('active');
+                document.body.classList.add('sidebar-open');
+                setTimeout(window.notifyLayoutResize, 320);
+            }
+            function closeMobileSidebar() {
+                if (sidebar) sidebar.classList.remove('mobile-open');
+                if (sidebarBackdrop) sidebarBackdrop.classList.remove('active');
+                document.body.classList.remove('sidebar-open');
+                setTimeout(window.notifyLayoutResize, 320);
+            }
+
+            if (hamburgerBtn) hamburgerBtn.addEventListener('click', openMobileSidebar);
+            if (sidebarCloseBtn) sidebarCloseBtn.addEventListener('click', closeMobileSidebar);
+            if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+            // Close on nav link click in mobile
+            document.querySelectorAll('.sidebar .nav-link, .sidebar .logout-link').forEach(function (el) {
+                el.addEventListener('click', function () {
+                    if (window.innerWidth <= 1024) closeMobileSidebar();
+                });
+            });
+
+            // ---- Interactive 60fps Ambient Particle/Constellation Canvas ----
+            (function initAmbientCanvas() {
+                var canvas = document.getElementById('ambientCanvas');
+                if (!canvas) return;
+                var ctx = canvas.getContext('2d');
+                var width, height;
+                var particles = [];
+                var numParticles = window.innerWidth < 768 ? 25 : 55;
+                var mouse = { x: -1000, y: -1000, radius: 140 };
+
+                function resize() {
+                    width = canvas.width = window.innerWidth;
+                    height = canvas.height = window.innerHeight;
+                }
+                window.addEventListener('resize', resize);
+                resize();
+
+                window.addEventListener('mousemove', function (e) {
+                    mouse.x = e.clientX;
+                    mouse.y = e.clientY;
+                });
+
+                function Particle() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.vx = (Math.random() - 0.5) * 0.45;
+                    this.vy = (Math.random() - 0.5) * 0.45;
+                    this.radius = Math.random() * 1.8 + 0.8;
+                }
+
+                Particle.prototype.update = function () {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if (this.x < 0) this.x = width;
+                    if (this.x > width) this.x = 0;
+                    if (this.y < 0) this.y = height;
+                    if (this.y > height) this.y = 0;
+
+                    var dx = mouse.x - this.x;
+                    var dy = mouse.y - this.y;
+                    var dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < mouse.radius) {
+                        var force = (mouse.radius - dist) / mouse.radius;
+                        this.x -= (dx / dist) * force * 1.5;
+                        this.y -= (dy / dist) * force * 1.5;
+                    }
+                };
+
+                Particle.prototype.draw = function () {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(129, 140, 248, 0.4)';
+                    ctx.fill();
+                };
+
+                for (var i = 0; i < numParticles; i++) {
+                    particles.push(new Particle());
+                }
+
+                function animate() {
+                    ctx.clearRect(0, 0, width, height);
+
+                    for (var i = 0; i < particles.length; i++) {
+                        particles[i].update();
+                        particles[i].draw();
+
+                        for (var j = i + 1; j < particles.length; j++) {
+                            var dx = particles[i].x - particles[j].x;
+                            var dy = particles[i].y - particles[j].y;
+                            var dist = Math.sqrt(dx * dx + dy * dy);
+
+                            if (dist < 110) {
+                                ctx.beginPath();
+                                ctx.moveTo(particles[i].x, particles[i].y);
+                                ctx.lineTo(particles[j].x, particles[j].y);
+                                var alpha = (1 - dist / 110) * 0.14;
+                                ctx.strokeStyle = 'rgba(99, 102, 241, ' + alpha + ')';
+                                ctx.lineWidth = 0.8;
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                    requestAnimationFrame(animate);
+                }
+                requestAnimationFrame(animate);
+            })();
+
+            // ---- Mouse Spotlight Tracker on Glass Cards ----
+            document.addEventListener('mousemove', function (e) {
+                var cards = document.querySelectorAll('.stat-card, .action-card, .deposit-card, .chart-box, .login-card');
+                cards.forEach(function (card) {
+                    var rect = card.getBoundingClientRect();
+                    var x = e.clientX - rect.left;
+                    var y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', x + 'px');
+                    card.style.setProperty('--mouse-y', y + 'px');
+                });
+            });
+
+            // ---- Animated Count-Up Numbers ----
+            function animateNumber(el, target, duration) {
+                var start = 0;
+                var startTime = null;
+                var isFormatted = el.getAttribute('data-formatted') !== 'false';
+
+                function update(currentTime) {
+                    if (!startTime) startTime = currentTime;
+                    var progress = Math.min((currentTime - startTime) / duration, 1);
+                    var ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+                    var currentVal = Math.floor(start + (target - start) * ease);
+                    el.textContent = isFormatted ? currentVal.toLocaleString('en-US') : currentVal;
+                    if (progress < 1) {
+                        requestAnimationFrame(update);
+                    } else {
+                        el.textContent = isFormatted ? target.toLocaleString('en-US') : target;
+                    }
+                }
+                requestAnimationFrame(update);
+            }
+
+            document.querySelectorAll('[data-count]').forEach(function (el) {
+                var target = parseInt(el.getAttribute('data-count'), 10);
+                if (!isNaN(target)) {
+                    animateNumber(el, target, 1200);
+                }
+            });
+
+            // ---- Toast Notification System ----
+            var toastContainer = document.getElementById('ztToastContainer');
+            window.ztToast = function (message, type, duration) {
+                if (!toastContainer) return;
+                type = type || 'success';
+                duration = duration || 4000;
+
+                var toast = document.createElement('div');
+                toast.className = 'zt-toast toast-' + type;
+
+                var iconHtml = type === 'error'
+                    ? '<i data-lucide="alert-triangle" style="color:var(--red);"></i>'
+                    : '<i data-lucide="check-circle" style="color:var(--green);"></i>';
+
+                toast.innerHTML = '<span class="zt-toast-icon">' + iconHtml + '</span>' +
+                    '<span class="zt-toast-content">' + message + '</span>' +
+                    '<button type="button" class="zt-toast-close">&times;</button>';
+
+                toastContainer.appendChild(toast);
+                if (window.lucide) window.lucide.createIcons();
+
+                function removeToast() {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(12px)';
+                    setTimeout(function () { toast.remove(); }, 300);
+                }
+
+                toast.querySelector('.zt-toast-close').addEventListener('click', removeToast);
+                setTimeout(removeToast, duration);
+            };
+
+            // Trigger flashes on load
+            if (window.ZT_INITIAL_FLASHES && window.ZT_INITIAL_FLASHES.length) {
+                window.ZT_INITIAL_FLASHES.forEach(function (item) {
+                    var category = item[0] === 'error' ? 'error' : 'success';
+                    var msg = item[1];
+                    window.ztToast(msg, category);
+                });
+            }
+
+            // ---- Custom Glassmorphic Confirmation Modal ----
+            var modalOverlay = document.getElementById('ztModal');
+            var modalTitle = document.getElementById('ztModalTitle');
+            var modalText = document.getElementById('ztModalText');
+            var modalConfirmBtn = document.getElementById('ztModalConfirmBtn');
+            var modalCancelBtn = document.getElementById('ztModalCancelBtn');
+            var modalIconWrap = document.getElementById('ztModalIconWrap');
+            var currentModalResolve = null;
+
+            window.ztConfirm = function (options) {
+                options = options || {};
+                var title = options.title || 'تایید عملیات';
+                var text = options.text || 'آیا از انجام این عملیات اطمینان دارید؟';
+                var confirmText = options.confirmText || 'تایید و ادامه';
+                var cancelText = options.cancelText || 'انصراف';
+                var type = options.type || 'primary';
+
+                modalTitle.textContent = title;
+                modalText.textContent = text;
+                modalConfirmBtn.textContent = confirmText;
+                modalCancelBtn.textContent = cancelText;
+
+                modalIconWrap.className = 'zt-modal-icon-wrap modal-type-' + (type === 'danger' ? 'danger' : 'primary');
+                modalConfirmBtn.className = 'btn btn-' + (type === 'danger' ? 'danger' : 'primary');
+
+                modalOverlay.classList.add('open');
+
+                return new Promise(function (resolve) {
+                    currentModalResolve = resolve;
+                });
+            };
+
+            function closeModal(result) {
+                modalOverlay.classList.remove('open');
+                if (currentModalResolve) {
+                    currentModalResolve(result);
+                    currentModalResolve = null;
+                }
+            }
+
+            if (modalConfirmBtn && modalCancelBtn) {
+                modalConfirmBtn.addEventListener('click', function () { closeModal(true); });
+                modalCancelBtn.addEventListener('click', function () { closeModal(false); });
+                modalOverlay.addEventListener('click', function (e) {
+                    if (e.target === modalOverlay) closeModal(false);
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal(false);
+                });
+            }
+
+            // Global confirmation interceptor for forms with data-confirm
+            document.addEventListener('submit', function (e) {
+                var form = e.target;
+                if (!form || !form.hasAttribute('data-confirm')) return;
+                if (form._ztConfirmed) {
+                    form._ztConfirmed = false;
+                    return;
+                }
+
+                e.preventDefault();
+                var promptMsg = form.getAttribute('data-confirm');
+                var isDanger = form.getAttribute('data-confirm-danger') === 'true';
+
+                window.ztConfirm({
+                    title: 'تایید درخواست',
+                    text: promptMsg,
+                    confirmText: 'تایید و انجام',
+                    cancelText: 'انصراف',
+                    type: isDanger ? 'danger' : 'primary'
+                }).then(function (confirmed) {
+                    if (confirmed) {
+                        form._ztConfirmed = true;
+                        form.submit();
+                    }
+                });
+            });
+
+            // ---- Theme Switcher (Dark/Light for Indigo) ----
+            var themeBtn = document.getElementById('themeToggleBtn');
+            var iconMoon = document.getElementById('themeIconMoon');
+            var iconSun = document.getElementById('themeIconSun');
+
+            function syncThemeIcons() {
+                var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+                if (iconMoon && iconSun) {
+                    iconMoon.style.display = isLight ? 'none' : 'block';
+                    iconSun.style.display = isLight ? 'block' : 'none';
+                }
+            }
+            syncThemeIcons();
+
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function () {
+                    var current = document.documentElement.getAttribute('data-theme') || 'dark';
+                    var next = current === 'light' ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try { localStorage.setItem('zt-theme', next); } catch (e) {}
+                    syncThemeIcons();
+                });
+            }
+
+            // Notification Dropdown
+            var notifBtn = document.getElementById('notifBtn');
+            var notifDropdown = document.getElementById('notifDropdown');
+            if (notifBtn && notifDropdown) {
+                notifBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    notifDropdown.classList.toggle('open');
+                });
+                document.addEventListener('click', function (e) {
+                    if (!notifDropdown.contains(e.target) && e.target !== notifBtn) {
+                        notifDropdown.classList.remove('open');
+                    }
+                });
+            }
+
+            // Desktop Sidebar Collapse
+            var collapseBtn = document.getElementById('collapseBtn');
+            if (document.documentElement.classList.contains('sidebar-collapsed-init') && sidebar) {
+                sidebar.classList.add('collapsed');
+            }
+            if (collapseBtn && sidebar) {
+                collapseBtn.addEventListener('click', function () {
+                    var collapsed = sidebar.classList.toggle('collapsed');
+                    try { localStorage.setItem('zt-sidebar-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+                    if (window.lucide) window.lucide.createIcons();
+
+                    if (window.notifyLayoutResize) {
+                        window.notifyLayoutResize();
+                        setTimeout(window.notifyLayoutResize, 80);
+                        setTimeout(window.notifyLayoutResize, 180);
+                        setTimeout(window.notifyLayoutResize, 320);
+                    }
+                });
+            }
+
+            if (sidebar) {
+                sidebar.addEventListener('transitionend', function (e) {
+                    if ((e.propertyName === 'width' || e.propertyName === 'transform') && window.notifyLayoutResize) {
+                        window.notifyLayoutResize();
+                    }
+                });
+            }
+
+            // Observe main content size changes (automatically resizes Chart.js on collapse/expand/zoom/viewport change)
+            var mainContentEl = document.querySelector('.content');
+            if (mainContentEl && window.ResizeObserver) {
+                var contentResizeObserver = new ResizeObserver(function () {
+                    if (window.notifyLayoutResize) window.notifyLayoutResize();
+                });
+                contentResizeObserver.observe(mainContentEl);
+            }
+
+            // Command Palette (Ctrl+K)
+            var overlay = document.getElementById('commandOverlay');
+            var input = document.getElementById('commandInput');
+            var results = document.getElementById('commandResults');
+            var searchBtn = document.getElementById('searchTriggerBtn');
+            var navDataEl = document.getElementById('navSearchData');
+            var navItems = navDataEl ? JSON.parse(navDataEl.textContent) : [];
+            var membersUrl = window.ZT_MEMBERS_SEARCH_URL || '#';
+
+            function renderResults(query) {
+                var q = (query || '').trim();
+                var items = navItems.filter(function (item) {
+                    return !q || item.label.indexOf(q) !== -1;
+                }).map(function (item) {
+                    return '<a class="command-item" href="' + item.url + '">' +
+                        '<span class="command-item-icon"><i data-lucide="arrow-left" style="width:15px;height:15px;"></i></span>' +
+                        '<span>' + item.label + '</span></a>';
+                });
+
+                if (/^[0-9]{2,}$/.test(q)) {
+                    items.unshift(
+                        '<a class="command-item command-item-highlight" href="' + membersUrl + '?q=' + encodeURIComponent(q) + '">' +
+                        '<span class="command-item-icon"><i data-lucide="user" style="width:15px;height:15px;"></i></span>' +
+                        '<span>جستجوی عضو با آیدی «' + q + '»</span></a>'
+                    );
+                }
+
+                results.innerHTML = items.length ? items.join('') : '<div class="command-empty">موردی یافت نشد.</div>';
+                if (window.lucide) window.lucide.createIcons();
+            }
+
+            function openPalette() {
+                if (!overlay) return;
+                overlay.classList.add('open');
+                input.value = '';
+                renderResults('');
+                setTimeout(function () { input.focus(); }, 30);
+            }
+            function closePalette() {
+                if (!overlay) return;
+                overlay.classList.remove('open');
+            }
+
+            if (searchBtn) searchBtn.addEventListener('click', openPalette);
+            if (overlay) {
+                overlay.addEventListener('click', function (e) {
+                    if (e.target === overlay) closePalette();
+                });
+            }
+            if (input) {
+                input.addEventListener('input', function () { renderResults(input.value); });
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        var first = results.querySelector('.command-item');
+                        if (first) first.click();
+                    }
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                var isK = e.key === 'k' || e.key === 'K';
+                if ((e.ctrlKey || e.metaKey) && isK) {
+                    e.preventDefault();
+                    if (overlay && overlay.classList.contains('open')) {
+                        closePalette();
+                    } else {
+                        openPalette();
+                    }
+                } else if (e.key === 'Escape') {
+                    closePalette();
+                }
+            });
+
+            // CSRF Token auto-injection on POST forms
+            var csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (csrfToken) {
+                document.querySelectorAll('form').forEach(function (f) {
+                    if ((f.getAttribute('method') || '').toUpperCase() === 'POST') {
+                        if (!f.querySelector('input[name="csrf_token"]')) {
+                            var inp = document.createElement('input');
+                            inp.type = 'hidden';
+                            inp.name = 'csrf_token';
+                            inp.value = csrfToken;
+                            f.appendChild(inp);
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 </html>

@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+{% block title %}پکیج‌ها و سرویس تست | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="package" style="width:28px;height:28px;color:var(--accent);"></i>
+            مدیریت پکیج‌ها و اشتراک تست رایگان
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">تعریف تعرفه‌های خرید VPN در ربات و پیکربندی تست رایگان کاربران جدید</p>
+    </div>
+</div>
+
+<div class="action-grid">
+
+    <!-- تنظیمات سرویس تست -->
+    <div class="action-card">
+        <div class="action-title">
+            <i data-lucide="gift" style="width:20px;height:20px;color:var(--accent);"></i>
+            تنظیمات سرویس تست رایگان
+        </div>
+        <form method="POST">
+            <input type="hidden" name="action" value="save_free_trial">
+            
+            <div style="margin-bottom:20px; background:rgba(255,255,255,0.03); padding:14px; border-radius:12px; border:1px solid var(--border);">
+                <label style="display:flex; align-items:center; gap:12px; cursor:pointer;">
+                    <input type="checkbox" name="enabled" {% if config.free_trial.enabled %}checked{% endif %} style="width:20px; height:20px; accent-color:var(--accent);">
+                    <span style="font-weight:700; color:#fff;">فعال‌سازی سرویس تست رایگان برای کاربران جدید</span>
+                </label>
+            </div>
+
+            <div class="form-row-2col">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">مقدار حجم تست:</label>
+                    <input type="number" step="0.01" name="volume_value" value="{{ config.free_trial.volume_value | default(config.free_trial.gb) }}" required>
+                </div>
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">واحد حجم:</label>
+                    <select name="volume_unit" required>
+                        <option value="GB" {% if config.free_trial.volume_unit == 'GB' %}selected{% endif %}>گیگابایت (GB)</option>
+                        <option value="MB" {% if config.free_trial.volume_unit == 'MB' %}selected{% endif %}>مگابایت (MB)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-bottom:20px;">
+                <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">مدت زمان اعتبار (روز):</label>
+                <input type="number" name="days" value="{{ config.free_trial.days }}" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+                <i data-lucide="save" style="width:16px;height:16px;"></i>
+                ذخیره تنظیمات سرویس تست
+            </button>
+        </form>
+    </div>
+
+    <!-- افزودن پکیج جدید -->
+    <div class="action-card">
+        <div class="action-title">
+            <i data-lucide="plus-circle" style="width:20px;height:20px;color:var(--accent);"></i>
+            تعریف بسته جدید خرید
+        </div>
+        <form method="POST">
+            <input type="hidden" name="action" value="add_package">
+            
+            <div class="form-row-2col">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">شناسه بسته (انگلیسی):</label>
+                    <input type="text" name="key" id="addPkgKey" placeholder="مثلاً 50gb" required dir="ltr" style="font-family:monospace;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">آیکون بسته:</label>
+                    <input type="text" name="icon" id="addPkgIcon" placeholder="مثلاً 📦 یا 🚀" value="📦" required>
+                </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">عنوان نمایشی در ربات:</label>
+                <input type="text" name="label" id="addPkgLabel" placeholder="مثلاً ۵۰ گیگ ۱ ماهه بدون محدودیت کاربر" required>
+            </div>
+
+            <div class="form-row-2col">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">حجم (گیگابایت):</label>
+                    <input type="number" name="gb" id="addPkgGb" placeholder="مثلاً 50" min="1" required>
+                </div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <label style="font-size:12px; font-weight:600; color:var(--text-dim); margin:0;">قیمت (تومان):</label>
+                        <button type="button" id="addCalcPriceBtn" style="background:transparent; border:none; color:var(--accent); font-size:11px; cursor:pointer; text-decoration:underline;">
+                            محاسبه خودکار (گیگی ۴,۵۰۰)
+                        </button>
+                    </div>
+                    <input type="number" name="price" id="addPkgPrice" placeholder="مثلاً 225000" min="0" step="1000" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+                <i data-lucide="plus" style="width:16px;height:16px;"></i>
+                افزودن این بسته به ربات
+            </button>
+        </form>
+    </div>
+
+</div>
+
+<!-- لیست پکیج‌های موجود -->
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:36px 0 16px;">
+    <h2 class="section-title" style="margin:0;">
+        <i data-lucide="layers" style="width:20px;height:20px;color:var(--accent);"></i>
+        پکیج‌های فعال در فروشگاه ربات
+    </h2>
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:4px 10px; border-radius:8px;">
+        {{ config.packages|length }} پکیج
+    </span>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>شناسه</th>
+                <th>آیکون</th>
+                <th>عنوان نمایشی در ربات</th>
+                <th>حجم اختصاصی</th>
+                <th>قیمت</th>
+                <th style="text-align:center;">عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for key, pkg in config.packages.items() %}
+            <tr>
+                <td dir="ltr"><span style="font-family:monospace; font-weight:700; color:#fff;">{{ key }}</span></td>
+                <td style="font-size:18px;">{{ pkg.icon }}</td>
+                <td><strong style="color:#fff;">{{ pkg.label }}</strong></td>
+                <td>
+                    <span style="background:rgba(var(--blue-rgb),0.15); color:var(--blue); border:1px solid rgba(var(--blue-rgb),0.3); padding:4px 10px; border-radius:8px; font-weight:700;">
+                        {{ pkg.gb }} گیگابایت
+                    </span>
+                </td>
+                <td>
+                    <strong style="color:var(--accent); font-size:15px;">{{ "{:,}".format(pkg.price) }}</strong>
+                    <span style="font-size:11px; color:var(--text-dim);">تومان</span>
+                </td>
+                <td style="text-align:center;">
+                    <div style="display:inline-flex; align-items:center; gap:8px; justify-content:center;">
+                        <button type="button" class="btn btn-small btn-secondary btn-edit-pkg"
+                                data-key="{{ key }}"
+                                data-icon="{{ pkg.icon }}"
+                                data-label="{{ pkg.label }}"
+                                data-gb="{{ pkg.gb }}"
+                                data-price="{{ pkg.price }}"
+                                title="ویرایش این پکیج"
+                                style="color:var(--accent); border-color:rgba(var(--accent-rgb),0.35);">
+                            <i data-lucide="edit-3" style="width:13px;height:13px;"></i>
+                            <span>ویرایش</span>
+                        </button>
+                        <form method="POST" style="display:inline;"
+                              data-confirm="آیا از حذف بسته «{{ pkg.label }}» اطمینان دارید؟"
+                              data-confirm-danger="true">
+                            <input type="hidden" name="action" value="delete_package">
+                            <input type="hidden" name="key" value="{{ key }}">
+                            <button type="submit" class="btn btn-small btn-danger" title="حذف این پکیج">
+                                <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="empty-row">هیچ پکیجی در حال حاضر تعریف نشده است.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- مودال شیشه‌ای ویرایش پکیج -->
+<div class="zt-modal-overlay" id="editPackageModal" role="dialog" aria-modal="true">
+    <div class="zt-modal-box" style="max-width:520px; text-align:right;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div class="zt-modal-icon-wrap modal-type-primary" style="width:44px; height:44px; margin:0; border-radius:12px;">
+                    <i data-lucide="edit-3" style="width:20px; height:20px;"></i>
+                </div>
+                <div>
+                    <div class="zt-modal-title" style="margin:0; font-size:17px; text-align:right;">ویرایش بسته</div>
+                    <div style="font-size:12px; color:var(--text-dim);">شناسه بسته: <span id="editModalKeyBadge" style="font-family:monospace; color:#fff; font-weight:700;"></span></div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-small" id="closeEditModalBtn" style="padding:4px 10px; border-radius:8px; font-size:14px; cursor:pointer;" title="بستن">✕</button>
+        </div>
+
+        <form method="POST" id="editPackageForm">
+            <input type="hidden" name="action" value="edit_package">
+            <input type="hidden" name="key" id="editPkgKey">
+
+            <div class="form-row-2col">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">شناسه بسته (انگلیسی):</label>
+                    <input type="text" name="new_key" id="editPkgNewKey" required dir="ltr" style="font-family:monospace;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">آیکون بسته:</label>
+                    <input type="text" name="icon" id="editPkgIcon" required>
+                </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">عنوان نمایشی در ربات:</label>
+                <input type="text" name="label" id="editPkgLabel" required>
+            </div>
+
+            <div class="form-row-2col">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">حجم (گیگابایت):</label>
+                    <input type="number" name="gb" id="editPkgGb" required min="1">
+                </div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <label style="font-size:12px; font-weight:600; color:var(--text-dim); margin:0;">قیمت (تومان):</label>
+                        <button type="button" id="calcPriceBtn" style="background:transparent; border:none; color:var(--accent); font-size:11px; cursor:pointer; text-decoration:underline;">
+                            محاسبه خودکار (گیگی ۴,۵۰۰)
+                        </button>
+                    </div>
+                    <input type="number" name="price" id="editPkgPrice" required min="0" step="1000">
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:24px;">
+                <button type="button" class="btn btn-secondary" id="cancelEditModalBtn" style="flex:1;">
+                    انصراف
+                </button>
+                <button type="submit" class="btn btn-primary" style="flex:2;">
+                    <i data-lucide="check" style="width:16px;height:16px;"></i>
+                    ذخیره تغییرات بسته
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var editModal = document.getElementById('editPackageModal');
+    var editKeyInput = document.getElementById('editPkgKey');
+    var editNewKeyInput = document.getElementById('editPkgNewKey');
+    var editIconInput = document.getElementById('editPkgIcon');
+    var editLabelInput = document.getElementById('editPkgLabel');
+    var editGbInput = document.getElementById('editPkgGb');
+    var editPriceInput = document.getElementById('editPkgPrice');
+    var editBadge = document.getElementById('editModalKeyBadge');
+
+    function openModal(btn) {
+        var key = btn.getAttribute('data-key') || '';
+        var icon = btn.getAttribute('data-icon') || '📦';
+        var label = btn.getAttribute('data-label') || '';
+        var gb = btn.getAttribute('data-gb') || '';
+        var price = btn.getAttribute('data-price') || '';
+
+        editKeyInput.value = key;
+        editNewKeyInput.value = key;
+        editIconInput.value = icon;
+        editLabelInput.value = label;
+        editGbInput.value = gb;
+        editPriceInput.value = price;
+        if (editBadge) editBadge.textContent = key;
+
+        editModal.classList.add('open');
+    }
+
+    function closeModal() {
+        if (editModal) editModal.classList.remove('open');
+    }
+
+    document.querySelectorAll('.btn-edit-pkg').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            openModal(this);
+        });
+    });
+
+    var closeBtn = document.getElementById('closeEditModalBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+    var cancelBtn = document.getElementById('cancelEditModalBtn');
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+    if (editModal) {
+        editModal.addEventListener('click', function (e) {
+            if (e.target === editModal) closeModal();
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && editModal && editModal.classList.contains('open')) {
+            closeModal();
+        }
+    });
+
+    var editCalcBtn = document.getElementById('calcPriceBtn');
+    if (editCalcBtn && editGbInput && editPriceInput) {
+        editCalcBtn.addEventListener('click', function () {
+            var gb = parseInt(editGbInput.value, 10) || 0;
+            if (gb > 0) {
+                editPriceInput.value = gb * 4500;
+            }
+        });
+    }
+
+    var addCalcBtn = document.getElementById('addCalcPriceBtn');
+    var addGbInput = document.getElementById('addPkgGb');
+    var addPriceInput = document.getElementById('addPkgPrice');
+    var addKeyInput = document.getElementById('addPkgKey');
+    var addLabelInput = document.getElementById('addPkgLabel');
+
+    if (addCalcBtn && addGbInput && addPriceInput) {
+        addCalcBtn.addEventListener('click', function () {
+            var gb = parseInt(addGbInput.value, 10) || 0;
+            if (gb > 0) {
+                addPriceInput.value = gb * 4500;
+            }
+        });
+    }
+
+    if (addGbInput) {
+        addGbInput.addEventListener('input', function () {
+            var gb = parseInt(this.value, 10);
+            if (gb > 0) {
+                if (addPriceInput && (!addPriceInput.value || addPriceInput.dataset.autoCalc === 'true')) {
+                    addPriceInput.value = gb * 4500;
+                    addPriceInput.dataset.autoCalc = 'true';
+                }
+                if (addKeyInput && (!addKeyInput.value || addKeyInput.dataset.autoFill === 'true')) {
+                    addKeyInput.value = gb + 'gb';
+                    addKeyInput.dataset.autoFill = 'true';
+                }
+                if (addLabelInput && (!addLabelInput.value || addLabelInput.dataset.autoFill === 'true')) {
+                    addLabelInput.value = gb + ' گیگ 1 ماهه بدون محدودیت کاربر';
+                    addLabelInput.dataset.autoFill = 'true';
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

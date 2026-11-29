@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}ارسال پیام و اطلاعیه | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="send" style="width:28px;height:28px;color:var(--accent);"></i>
+            ارسال پیام و اطلاعیه به کاربران
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">ارسال نوتیفیکیشن همگانی به کل {{ users_count }} کاربر ثبت‌شده یا پیام خصوصی به یک کاربر خاص</p>
+    </div>
+</div>
+
+{% if broadcast_status and (broadcast_status.running or broadcast_status.started_at) %}
+<div class="summary-box" style="margin-bottom:28px; border:1px solid var(--border-accent);">
+    <div class="summary-label">
+        <i data-lucide="activity" style="width:16px;height:16px;color:var(--accent);"></i>
+        وضعیت آخرین عملیات ارسال همگانی
+    </div>
+    <div style="margin-top:10px; font-size:14px;">
+        {% if broadcast_status.running %}
+        <div style="display:flex; align-items:center; gap:8px; color:var(--orange); font-weight:700; margin-bottom:6px;">
+            <span style="width:8px; height:8px; border-radius:50%; background:var(--orange); animation:ztRadar 1.5s infinite;"></span>
+            در حال ارسال پیام‌ها در پس‌زمینه سرور...
+        </div>
+        <div style="font-size:13px; color:var(--text-dim);">
+            ارسال‌شده: <strong style="color:#fff;">{{ broadcast_status.sent }}</strong> |
+            ناموفق: <strong style="color:var(--red);">{{ broadcast_status.failed }}</strong> |
+            کل کاربران: <strong style="color:#fff;">{{ broadcast_status.total }}</strong>
+        </div>
+        {% else %}
+        <div style="display:flex; align-items:center; gap:8px; color:var(--green); font-weight:700; margin-bottom:6px;">
+            <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+            ارسال همگانی با موفقیت به پایان رسید
+        </div>
+        <div style="font-size:13px; color:var(--text-dim);">
+            موفق: <strong style="color:var(--green);">{{ broadcast_status.sent }}</strong> |
+            ناموفق: <strong style="color:var(--red);">{{ broadcast_status.failed }}</strong> |
+            از مجموع: <strong style="color:#fff;">{{ broadcast_status.total }}</strong>
+            <span dir="ltr" style="margin-right:12px; color:var(--text-muted);">(زمان اتمام: {{ broadcast_status.finished_at }})</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="action-grid">
+    <!-- Broadcast Message Form -->
+    <form class="action-card" method="POST" action="{{ url_for('broadcast_message') }}"
+          data-confirm="آیا از ارسال این پیام همگانی برای تمامی {{ users_count }} کاربر اطمینان دارید؟"
+          data-confirm-danger="true">
+        <div class="action-title" style="color:var(--accent);">
+            <i data-lucide="megaphone" style="width:20px;height:20px;"></i>
+            ارسال همگانی (Broadcast) به تمام کاربران
+        </div>
+        <p class="action-desc">این پیام با برچسب اطلاعیه برای تمامی اعضای فعال ربات ارسال خواهد شد.</p>
+        <div style="margin-bottom:14px;">
+            <textarea name="text" rows="6" placeholder="متن پیام اطلاعیه را بنویسید..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="send" style="width:15px;height:15px;"></i>
+            ارسال همگانی به {{ users_count }} کاربر
+        </button>
+    </form>
+
+    <!-- Single User Message Form -->
+    <form class="action-card" method="POST" action="{{ url_for('single_message') }}">
+        <div class="action-title" style="color:var(--blue);">
+            <i data-lucide="user" style="width:20px;height:20px;"></i>
+            ارسال اختصاصی به یک کاربر مشخص
+        </div>
+        <p class="action-desc">پیام فقط برای آیدی عددی تعیین‌شده در تلگرام ارسال می‌شود.</p>
+        <div style="margin-bottom:14px;">
+            <input type="text" name="user_id" placeholder="آیدی عددی تلگرام (مثلاً 123456789)" dir="ltr" required style="font-family:monospace;">
+        </div>
+        <div style="margin-bottom:14px;">
+            <textarea name="text" rows="4" placeholder="متن پیام اختصاصی..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-secondary" style="width:100%; border-color:var(--border-accent);">
+            <i data-lucide="send" style="width:15px;height:15px;"></i>
+            ارسال پیام به این کاربر
+        </button>
+    </form>
+</div>
+{% endblock %}

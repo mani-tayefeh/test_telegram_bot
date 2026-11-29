@@ -1,0 +1,605 @@
+[
+  {
+    "at": "2026-08-27 00:09:04",
+    "user_id": "8843306369",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-08-28 22:01:01",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-08-28 22:05:11",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-08-28 22:13:16",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-08-28 22:14:16",
+    "user_id": "8357529225",
+    "kind": "renew",
+    "package_key": "100gb",
+    "package_label": "100 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 100,
+    "price": 320000
+  },
+  {
+    "at": "2026-08-28 22:19:37",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-08-28 22:26:59",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-08-28 22:42:01",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-08-28 23:21:18",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-08-30 12:29:07",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 148750
+  },
+  {
+    "at": "2026-08-31 19:36:50",
+    "user_id": "1089287846",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 76500
+  },
+  {
+    "at": "2026-09-02 10:40:58",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 76500
+  },
+  {
+    "at": "2026-09-03 11:17:17",
+    "user_id": "1089287846",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 148750
+  },
+  {
+    "at": "2026-09-04 16:32:56",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-05 14:53:10",
+    "user_id": "185386914",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-06 13:33:16",
+    "user_id": "8226968317",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-06 13:35:30",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-09-06 21:35:54",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-06 21:38:05",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-09-06 22:42:24",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-06 22:42:43",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-07 16:15:00",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "100gb",
+    "package_label": "100 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 100,
+    "price": 320000
+  },
+  {
+    "at": "2026-09-08 12:29:35",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-08 20:17:10",
+    "user_id": "1658617370",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-11 09:44:43",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-11 13:57:49",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-09-13 00:09:13",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-13 21:47:22",
+    "user_id": "5570922279",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-15 08:36:23",
+    "user_id": "428929361",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-15 17:00:59",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-15 18:56:18",
+    "user_id": "101302975",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-20 10:05:11",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-09-22 20:10:07",
+    "user_id": "5570922279",
+    "kind": "renew",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-23 16:39:27",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-24 16:09:37",
+    "user_id": "51628189",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-24 18:38:14",
+    "user_id": "1658617370",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-25 19:25:23",
+    "user_id": "5693990051",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-27 12:59:15",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-28 08:45:01",
+    "user_id": "428929361",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-09-28 18:48:13",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-29 12:56:29",
+    "user_id": "76762181",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-29 15:44:10",
+    "user_id": "1089287846",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-09-29 19:50:14",
+    "user_id": "101302975",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-02 07:41:36",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-03 21:51:50",
+    "user_id": "608828032",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-11 12:58:08",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-11 14:16:36",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "100gb",
+    "package_label": "100 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 100,
+    "price": 320000
+  },
+  {
+    "at": "2026-10-11 15:49:31",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-11 20:12:38",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "75gb",
+    "package_label": "75 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 75,
+    "price": 265000
+  },
+  {
+    "at": "2026-10-11 20:54:05",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "100gb",
+    "package_label": "100 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 100,
+    "price": 320000
+  },
+  {
+    "at": "2026-10-13 17:11:55",
+    "user_id": "1189265282",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-14 07:43:07",
+    "user_id": "8357529225",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-16 14:34:16",
+    "user_id": "6922623602",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-16 20:31:27",
+    "user_id": "101302975",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-17 15:49:56",
+    "user_id": "608828032",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-18 08:20:52",
+    "user_id": "5570922279",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-21 16:43:27",
+    "user_id": "1658617370",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-22 11:27:55",
+    "user_id": "1189265282",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-23 21:19:03",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-24 08:06:56",
+    "user_id": "1089287846",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-25 08:56:21",
+    "user_id": "107378872",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-25 10:08:32",
+    "user_id": "1089287846",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-10-27 11:43:38",
+    "user_id": "1089287846",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-27 18:07:20",
+    "user_id": "428929361",
+    "kind": "renew",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-29 16:08:37",
+    "user_id": "76762181",
+    "kind": "purchase",
+    "package_key": "25gb",
+    "package_label": "25 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 25,
+    "price": 90000
+  },
+  {
+    "at": "2026-10-31 18:16:46",
+    "user_id": "7973811950",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  },
+  {
+    "at": "2026-11-01 08:29:40",
+    "user_id": "1658617370",
+    "kind": "purchase",
+    "package_key": "50gb",
+    "package_label": "50 گیگ 1 ماهه بدون محدودیت کاربر",
+    "gb": 50,
+    "price": 175000
+  }
+]

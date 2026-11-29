@@ -1,0 +1,770 @@
+[
+  {
+    "id": "2ef4856a-5842-49e4-9351-80a15e60d1ad",
+    "user_id": "8843306369",
+    "amount": 720000,
+    "file_id": "AgACAgQAAxkBAAIH6WpOwVBkY4zmS_k8RDP7XjqX0ROdAALpDWsby7N5Urxihe_BgcEUAQADAgADeAADPAQ",
+    "created_at": "2026-07-08 21:29",
+    "status": "approved"
+  },
+  {
+    "id": "4679aab0-a40d-4b5b-b1b8-129c24763c2b",
+    "user_id": "5328327386",
+    "amount": 900000,
+    "file_id": "AgACAgQAAxkBAAIIEWpO2WtPsjV8Y5E2fwmQ_O_ZDV8zAAKfD2sb0VBxUs7dXoB6voBDAQADAgADdwADPAQ",
+    "created_at": "2026-07-08 23:12",
+    "status": "rejected"
+  },
+  {
+    "id": "e2ca9a46-a5f4-48bb-bfe9-2b9e22096851",
+    "user_id": "8843306369",
+    "amount": 300000,
+    "file_id": "AgACAgQAAxkBAAIIR2pPfFG1_q2E3dJumzVwcdeaxgABqQAC_w9rG-DKeVKfpQH4Na-QMQEAAwIAA3kAAzwE",
+    "created_at": "2026-07-09 10:47",
+    "status": "approved"
+  },
+  {
+    "id": "e2fe2c84-072c-4a1d-883f-40d41be799f5",
+    "user_id": "8843306369",
+    "amount": 62000,
+    "file_id": "AgACAgQAAxkBAAIIaGpQv_dRY0fMClYTiJinB9MWYxavAAK_D2sb4MqBUobSo_OxGPpyAQADAgADeAADPAQ",
+    "created_at": "2026-07-10 09:48",
+    "status": "approved"
+  },
+  {
+    "id": "4fad31c8-7b68-4473-bf65-f9176bde662a",
+    "user_id": "73006143",
+    "amount": 900000,
+    "file_id": "AgACAgQAAxkBAAIIm2pQ1Zw3C3HUtKNH8GTyVesn0NeUAAIkDmsbAAGeiVI_Rx2N9cDxXQEAAwIAA3cAAzwE",
+    "created_at": "2026-07-10 11:21",
+    "status": "rejected"
+  },
+  {
+    "id": "79e3610f-4d8c-4edf-a4bd-2de074bd4bea",
+    "user_id": "8843306369",
+    "amount": 1212323,
+    "file_id": "AgACAgQAAxkBAAIIsWpQ2M35bYC-tHLV_kxq-BSilOP7AAJ0D2sb4MqJUg6xNydFHyBTAQADAgADbQADPAQ",
+    "created_at": "2026-07-10 11:34",
+    "status": "approved"
+  },
+  {
+    "id": "806850ce-cbb5-413f-973f-c4f7d87ff44b",
+    "user_id": "8357529225",
+    "amount": 400000,
+    "file_id": "AgACAgQAAxkBAAII3WpQ_iEyu2pvatUIIZqLzCSf7nWyAAJXD2sbByyJUt-uytyh1FWcAQADAgADdwADPAQ",
+    "created_at": "2026-07-10 14:13",
+    "status": "approved"
+  },
+  {
+    "id": "a2dd6f37-bcbe-4f94-8b2e-6791d1a3bdac",
+    "user_id": "8843306369",
+    "amount": 9283291,
+    "file_id": "AgACAgQAAxkBAAIJH2pRfk550Gnn77XIwpLzX5QugBPUAAL_DGsb-9yRUij7vAlOn3UBAQADAgADbQADPAQ",
+    "created_at": "2026-07-10 23:20",
+    "status": "rejected"
+  },
+  {
+    "id": "a831b170-c2c4-4c3b-a4a1-6133eb110ad0",
+    "user_id": "8357529225",
+    "amount": 89000,
+    "file_id": "AgACAgQAAxkBAAIJV2pSNSAxsg9lRXxbVj-ABp7lbfQsAAIxDmsbByyRUnwjYqCjyOrCAQADAgADeQADPAQ",
+    "created_at": "2026-07-11 12:20",
+    "status": "approved"
+  },
+  {
+    "id": "9a6136cb-bc92-499c-8c22-0f22ef2b117b",
+    "user_id": "1089287846",
+    "amount": 1750000,
+    "file_id": "AgACAgQAAxkBAAIJXGpSNTfwrNtlHRXJ2q2QHQ2hp9gXAAJwDWsbHziRUtKWsZVWEU9IAQADAgADdwADPAQ",
+    "created_at": "2026-07-11 12:21",
+    "status": "rejected"
+  },
+  {
+    "id": "029acecb-5110-425b-b3de-3aaec4324fb1",
+    "user_id": "608828032",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIJ8mpWczJvg83x0t0cQf-d8PIhMlv4AALkDmsbs8KwUvI3vXgpk3H-AQADAgADdwADPQQ",
+    "created_at": "2026-07-14 17:35",
+    "status": "approved"
+  },
+  {
+    "id": "12011c2b-6de5-4c12-a1c9-1d912b0d2736",
+    "user_id": "107378872",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIKF2pZDHnyHs8FfKJHLZEKtCz6JdhlAAL0DWsb-6XIUtu3lAIn5VbEAQADAgADeQADPQQ",
+    "created_at": "2026-07-16 16:53",
+    "status": "approved"
+  },
+  {
+    "id": "ed602e36-6dcb-4eb6-bbc2-1124f2b12c31",
+    "user_id": "73006143",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIKcWpbuq3Mosr-6QABmj2r7CA_p9MLSAACKg9rG3-_2VIMBWMHBmWi-gEAAwIAA3cAAz0E",
+    "created_at": "2026-07-18 17:41",
+    "status": "approved"
+  },
+  {
+    "id": "ca2e85d8-9cf1-4f14-abf2-53e8d585a8c8",
+    "user_id": "107378872",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIKg2pbyeb_wDlcASq4QKdWmPxeVj9EAAJwDWsbdnLhUjSOKN4DYCW6AQADAgADeQADPQQ",
+    "created_at": "2026-07-18 18:45",
+    "status": "approved"
+  },
+  {
+    "id": "187f9b2d-865c-4031-9d3e-578c77ed0796",
+    "user_id": "521343673",
+    "amount": 3200000,
+    "file_id": "AgACAgQAAxkBAAIKl2pcTeeZAkixTaIjXIG89_MhKzH1AAL4DGsbrB3oUvlMdHUsGAXXAQADAgADeQADPQQ",
+    "created_at": "2026-07-19 04:10",
+    "status": "approved"
+  },
+  {
+    "id": "bf4b228c-ca37-409b-84cc-e2f6bafe69e1",
+    "user_id": "1089287846",
+    "amount": 160000,
+    "file_id": "AgACAgQAAxkBAAIKtmpclIlPGgmAVlYnCwtf5SSKNK6LAAL7DGsb9wvoUr1mFpuhjprGAQADAgADdwADPQQ",
+    "created_at": "2026-07-19 09:10",
+    "status": "approved"
+  },
+  {
+    "id": "df88cfce-2373-4d01-bb0d-f12ac84ba05a",
+    "user_id": "8843306369",
+    "amount": 2222,
+    "file_id": "AgACAgQAAxkBAAIK92pcz4zNa8099SpsTuf_TR0jtSt_AAKdDWsbjCToUp9D5tM6mjvNAQADAgADdwADPQQ",
+    "created_at": "2026-07-19 13:22",
+    "status": "rejected"
+  },
+  {
+    "id": "080bb546-0a14-46bc-807d-2e407212ad61",
+    "user_id": "76762181",
+    "amount": 2222,
+    "file_id": "AgACAgQAAxkBAAILLmpd9WPiucFFGlhxQlON756DeWMvAALIDWsbqXzxUjwxoiT5QbiTAQADAgADdwADPQQ",
+    "created_at": "2026-07-20 10:16",
+    "status": "rejected"
+  },
+  {
+    "id": "9188d52c-4790-49ef-aeca-c47aa6704cf2",
+    "user_id": "76762181",
+    "amount": 2222,
+    "file_id": "AgACAgQAAxkBAAILLmpd9WPiucFFGlhxQlON756DeWMvAALIDWsbqXzxUjwxoiT5QbiTAQADAgADdwADPQQ",
+    "created_at": "2026-07-20 10:16",
+    "status": "rejected"
+  },
+  {
+    "id": "59832667-ecaf-479b-9978-6a4b8137794d",
+    "user_id": "76762181",
+    "amount": 165000,
+    "file_id": "AgACAgQAAxkBAAILP2peI5uozebA0FeEP8M1858M-rC6AALxDWsbCNjxUkYnSH4jOQSJAQADAgADdwADPQQ",
+    "created_at": "2026-07-20 13:33",
+    "status": "approved"
+  },
+  {
+    "id": "65974836-57f6-4439-8351-a7d43b51a349",
+    "user_id": "68898747",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAILYGpgtHTmM4IoLyiZlfTBOUpRvfN1AALrDWsbqecJU1PV_z9hzALIAQADAgADeQADPQQ",
+    "created_at": "2026-07-22 12:16",
+    "status": "approved"
+  },
+  {
+    "id": "b5cc1afa-0642-4878-8652-4e6edf33185a",
+    "user_id": "8357529225",
+    "amount": 479,
+    "file_id": "AgACAgQAAxkBAAILvGpiNrOtF0kYWEvSqeawtcqAIRsMAALcDWsbKBUQU-F5Z0iJe0JZAQADAgADdwADPQQ",
+    "created_at": "2026-07-23 15:43",
+    "status": "rejected"
+  },
+  {
+    "id": "c76d9852-3831-4bd9-923f-1a3516065f8a",
+    "user_id": "1089287846",
+    "amount": 320000,
+    "file_id": "AgACAgQAAxkBAAILzWpjCeUnGl2EMkYsYf6dM2kamPCOAALcDGsb6HgZUwah2TOChf-DAQADAgADdwADPQQ",
+    "created_at": "2026-07-24 06:44",
+    "status": "approved"
+  },
+  {
+    "id": "cb1a0e5b-0c25-48dc-91fa-b4ddfdc1ef26",
+    "user_id": "1189265282",
+    "amount": 160000,
+    "file_id": "AgACAgQAAxkBAAIL8Gpjy8R7rgi-zNKPo5Yar8JQs8qFAALLDGsbvIwhUweZSdZ1iV6mAQADAgADeQADPQQ",
+    "created_at": "2026-07-24 20:32",
+    "status": "approved"
+  },
+  {
+    "id": "a9f845b5-f88d-4875-b1b0-77145377487d",
+    "user_id": "1327985453",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIME2pk063zeONJbGFW1iy4SJtSa6pGAAJdDWsbWhghU6puNdnnNDpRAQADAgADeQADPQQ",
+    "created_at": "2026-07-25 15:18",
+    "status": "approved"
+  },
+  {
+    "id": "7a5a25bc-e11c-4693-b6d4-aa18dc888e8b",
+    "user_id": "7291016081",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIMLWpk924teilVmrdzzv89VbqQcRmlAAKbDWsb2xwoU8xwNgkHAsZMAQADAgADdwADPQQ",
+    "created_at": "2026-07-25 17:50",
+    "status": "approved"
+  },
+  {
+    "id": "e15db887-5970-442a-8f74-3d770b4f2324",
+    "user_id": "1089287846",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIMTWplGGolRWrcIsj8QJI36DEBthQDAAIqD2sbVhIoU4a9ODesQpOsAQADAgADdwADPQQ",
+    "created_at": "2026-07-25 20:11",
+    "status": "approved"
+  },
+  {
+    "id": "70bc6792-7a65-4a0a-8a66-89ee28e45d2c",
+    "user_id": "73006143",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIMYGpl3LhtaXogz12DTSn4w04dRIurAALHDGsbDCQwU4EPyta3IfwzAQADAgADdwADPQQ",
+    "created_at": "2026-07-26 10:08",
+    "status": "approved"
+  },
+  {
+    "id": "38fa8dc0-d4a0-446c-bf08-0fe1327feb0a",
+    "user_id": "73006143",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIMYGpl3LhtaXogz12DTSn4w04dRIurAALHDGsbDCQwU4EPyta3IfwzAQADAgADdwADPQQ",
+    "created_at": "2026-07-26 10:10",
+    "status": "approved"
+  },
+  {
+    "id": "32e15fcf-1f71-4786-aaf2-df8c6606f4f1",
+    "user_id": "1089287846",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIMu2pobMx4b--dS-8L7gcaUyko1lBdAAI8DWsbCzRJU0cUOLeLWi86AQADAgADeAADPQQ",
+    "created_at": "2026-07-28 08:48",
+    "status": "approved"
+  },
+  {
+    "id": "fe3984bf-ea6d-4343-a94b-fa65ca0d8b2c",
+    "user_id": "608828032",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAINYmpq-s0PX4QJiJACTcOnIZ0kU8JCAAL0DGsbpbFZU27eklVGnrShAQADAgADdwADPQQ",
+    "created_at": "2026-07-30 07:22",
+    "status": "approved"
+  },
+  {
+    "id": "ba9c7116-f13c-4e01-bc3c-0a20c32b55ef",
+    "user_id": "8843306369",
+    "amount": 3829001,
+    "file_id": "AgACAgQAAxkBAAIORWp0rg1yUbgTnpH5mUMvWSyGcZnrAAJkDmsbrhupU_6A74Gef2OSAQADAgADeQADPQQ",
+    "created_at": "2026-08-06 15:53",
+    "status": "rejected"
+  },
+  {
+    "id": "0eb1e390-03bd-439d-a999-0c89938867de",
+    "user_id": "100231984",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIOo2p_P2MiWk1DBBicgGjxjB72c9AsAALKD2sbs1L4Uxf5w01nXlDpAQADAgADeQADPQQ",
+    "created_at": "2026-08-14 16:16",
+    "status": "approved"
+  },
+  {
+    "id": "ee89ace7-7453-4df8-9636-62b0befa1831",
+    "user_id": "107378872",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIOrmp_ZHKE2UAa8I93K3yu5bakzIKxAALGEGsbQif4UwxqTwQ337LnAQADAgADeQADPQQ",
+    "created_at": "2026-08-14 18:54",
+    "status": "approved"
+  },
+  {
+    "id": "fe48d0d4-d3f5-4407-a814-338fd6a8bd88",
+    "user_id": "100231984",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIOo2p_P2MiWk1DBBicgGjxjB72c9AsAALKD2sbs1L4Uxf5w01nXlDpAQADAgADeQADPQQ",
+    "created_at": "2026-08-14 19:44",
+    "status": "rejected"
+  },
+  {
+    "id": "7c0ccf58-cca5-447e-891b-6680e010f03c",
+    "user_id": "100231984",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIOo2p_P2MiWk1DBBicgGjxjB72c9AsAALKD2sbs1L4Uxf5w01nXlDpAQADAgADeQADPQQ",
+    "created_at": "2026-08-14 19:44",
+    "status": "rejected"
+  },
+  {
+    "id": "a4b6d9ee-7275-4b92-aac8-c6269f1ab5ac",
+    "user_id": "68898747",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIO4GqAqhf3ZmW3TurRIAsciq2vSiYbAAL_EGsbul4BUG5zoxER2eD3AQADAgADeQADPQQ",
+    "created_at": "2026-08-15 18:04",
+    "status": "approved"
+  },
+  {
+    "id": "bf6cfdbb-de27-4f4e-b1f9-3bb7524eb1b0",
+    "user_id": "107378872",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIO-2qCN38cu4XsZDsahadC9rMHK5BhAAI8EWsbvlMQUAz0ElRaPah7AQADAgADeQADPQQ",
+    "created_at": "2026-08-16 22:19",
+    "status": "approved"
+  },
+  {
+    "id": "a87663f8-3017-4609-8604-9fca12ed6082",
+    "user_id": "1089287846",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIPFmqC8gjDVN-ynn7HDuOwGlhMSlBNAAIND2sbG3oYUDiNMqH0l8NWAQADAgADdwADPQQ",
+    "created_at": "2026-08-17 11:35",
+    "status": "approved"
+  },
+  {
+    "id": "d513d136-966e-4016-805b-1f240fac96f1",
+    "user_id": "8357529225",
+    "amount": 2929300,
+    "file_id": "AgACAgQAAxkBAAIPhmqGLhkY7IdxLqinX5hNdmkAAb5tuAAC2Q9rG8QOMVCZQa9Fp-vZZQEAAwIAA3kAAz0E",
+    "created_at": "2026-08-19 22:28",
+    "status": "rejected"
+  },
+  {
+    "id": "4df2ad1d-c96d-4277-b32c-dce99a2a7c69",
+    "user_id": "1189265282",
+    "amount": 265000,
+    "file_id": "AgACAgQAAxkBAAIQa2qNXxKyxLbYz7ey2ExhbwQLWgVfAAKtEWsb18poUEbaEjVcyOJxAQADAgADeQADPQQ",
+    "created_at": "2026-08-25 09:23",
+    "status": "rejected"
+  },
+  {
+    "id": "6e11e284-c6f8-4651-99fc-0e0a00abe63b",
+    "user_id": "7213006318",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIRUWqQQqqsb0aGSTXDJ8XQyvsx3kQQAALDEGsbndyBUD5qUGTQ49QsAQADAgADeQADPQQ",
+    "created_at": "2026-08-27 13:59",
+    "status": "approved"
+  },
+  {
+    "id": "29eb52cc-1918-42a4-a01e-e1f4413d9c4c",
+    "user_id": "7213006318",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIRUWqQQqqsb0aGSTXDJ8XQyvsx3kQQAALDEGsbndyBUD5qUGTQ49QsAQADAgADeQADPQQ",
+    "created_at": "2026-08-27 13:59",
+    "status": "approved"
+  },
+  {
+    "id": "d96a9b26-509a-46f5-aed2-accf16e5cc0e",
+    "user_id": "8357529225",
+    "amount": 12312131,
+    "file_id": "AgACAgQAAxkBAAIRbGqQw18rcq5QgCHR3U88hklb9E5xAAKAEmsbr9qBUNtX4GM42SgSAQADAgADeQADPQQ",
+    "created_at": "2026-08-27 23:08",
+    "status": "rejected"
+  },
+  {
+    "id": "1cf77fdc-656c-4354-bfd6-f065079424a1",
+    "user_id": "1089287846",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIRhmqR-k8Fct_9u04tql03nqZEf-duAAIlEmsbQn6QUNASzBK8OzzQAQADAgADdwADPQQ",
+    "created_at": "2026-08-28 21:14",
+    "status": "approved"
+  },
+  {
+    "id": "5f1b51e5-76d5-4ed0-8014-7e3613264384",
+    "user_id": "8357529225",
+    "amount": 230000,
+    "file_id": "AgACAgQAAxkBAAIRpWqSAgq62IOUJ9gKUFcQ0m_Oj0iLAALxD2sbKJaQUMbnryM34aImAQADAgADeQADPQQ",
+    "created_at": "2026-08-28 21:47",
+    "status": "approved"
+  },
+  {
+    "id": "74dc468e-18af-44da-88fa-5fed282f78a6",
+    "user_id": "107378872",
+    "amount": 150000,
+    "file_id": "AgACAgQAAxkBAAITAWqUIciutK3JeHwiV_Efiwu-kZZJAALIDmsbTi-pUEgac_LIYvFhAQADAgADeQADPQQ",
+    "created_at": "2026-08-30 12:27",
+    "status": "approved"
+  },
+  {
+    "id": "270d41b0-70dd-4076-b12d-a2bf7dba4446",
+    "user_id": "1089287846",
+    "amount": 77000,
+    "file_id": "AgACAgQAAxkBAAITH2qV10lA6gjeK24ZsEgRhFPXHrvmAALND2sbaJewULye-Z3094POAQADAgADdwADPQQ",
+    "created_at": "2026-08-31 19:34",
+    "status": "approved"
+  },
+  {
+    "id": "1fd8c944-a193-47d1-ac2a-be1a56982d87",
+    "user_id": "107378872",
+    "amount": 76000,
+    "file_id": "AgACAgQAAxkBAAITPmqX4thBIBn--kGRNTpZeMebcZSCAAJXD2sb1RDBUDkXik0Z9a9DAQADAgADeQADPQQ",
+    "created_at": "2026-09-02 08:48",
+    "status": "approved"
+  },
+  {
+    "id": "cc49f89c-58d0-4dee-9db6-17513cd6fc7e",
+    "user_id": "1089287846",
+    "amount": 150000,
+    "file_id": "AgACAgQAAxkBAAITYWqZSElj3n6hUIlQv1Fz9B-zzmqbAAJsFGsb2efQUEa47sNGQvJQAQADAgADdwADPQQ",
+    "created_at": "2026-09-03 10:13",
+    "status": "approved"
+  },
+  {
+    "id": "ccc3e489-11c3-42d3-b35a-94a9f3165f33",
+    "user_id": "107378872",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAITl2qa7SHsPB9w1-BocMh32w4oagR8AAI8D2sb90_YUH6rvi0rv05_AQADAgADeQADPQQ",
+    "created_at": "2026-09-04 16:09",
+    "status": "approved"
+  },
+  {
+    "id": "a7671ce8-e6f2-41ef-b4dc-8da4a8830acd",
+    "user_id": "185386914",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAITuGqcLC0jPf9sEV7LEnm05JSNnJyhAAJfEGsbLM_gUChh0apPVzUoAQADAgADeQADPQQ",
+    "created_at": "2026-09-05 14:50",
+    "status": "approved"
+  },
+  {
+    "id": "08a3650d-f273-4129-b0db-a236c02e68dc",
+    "user_id": "8226968317",
+    "amount": 1750000,
+    "file_id": "AgACAgQAAxkBAAIT6WqdYrEO4ViyMeNQIZT5OXkIuQijAAILEWsbiVrxUKDR53pX9xqMAQADAgADdwADPQQ",
+    "created_at": "2026-09-06 12:55",
+    "status": "rejected"
+  },
+  {
+    "id": "12189338-bcd6-433d-86f4-68bb4a6b4cec",
+    "user_id": "8357529225",
+    "amount": 23001,
+    "file_id": "AgACAgQAAxkBAAIVX2qgTkKOUyCH-gABrxDget86yJ_30AACSxJrGxvlAAFRW1-5NZ1-QPgBAAMCAAN3AAM9BA",
+    "created_at": "2026-09-08 18:04",
+    "status": "rejected"
+  },
+  {
+    "id": "c8ceed53-1a5b-4e20-925a-5f972db9afbd",
+    "user_id": "1658617370",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIVUmqgTWHVA8iVcX7zsxOj5lDpwT1HAAIVEWsbFHEAAVGELcHFzuDvVAEAAwIAA3kAAz0E",
+    "created_at": "2026-09-08 20:12",
+    "status": "approved"
+  },
+  {
+    "id": "01aaa6f6-d750-454b-992b-da274ab422ef",
+    "user_id": "107378872",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIWP2qjvs17EdQu8JKOdJn3sdIOoBWrAAJbD2sbeDkZUfF3deqfr4vkAQADAgADeQADPQQ",
+    "created_at": "2026-09-11 08:41",
+    "status": "approved"
+  },
+  {
+    "id": "745aab26-0187-401a-9601-bba339ebe0d2",
+    "user_id": "5570922279",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIWzmqnGR8HiA4k6I-Xgyn1ZRzxOG3oAALwEGsbbAY4UYFIENUWqAvvAQADAgADeQADPQQ",
+    "created_at": "2026-09-13 21:43",
+    "status": "approved"
+  },
+  {
+    "id": "c7bb09c6-7c20-435d-83bd-a0365ad7712a",
+    "user_id": "8357529225",
+    "amount": 2030929292,
+    "file_id": "AgACAgQAAxkBAAIW8GqnHRUvWEjnIHm7CcaYuAJQYYU1AALbEWsbjsQ5Ub4YERMpdka9AQADAgADeQADPQQ",
+    "created_at": "2026-09-13 22:00",
+    "status": "rejected"
+  },
+  {
+    "id": "96b6bd9d-7316-441d-93d8-af730dea45e2",
+    "user_id": "8357529225",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIXEmqpAAEMDSQ9bDx7DkUQlJ5t7nOXWAACsBBrG47EQVFWEVFoeWivbAEAAwIAA3cAAz0E",
+    "created_at": "2026-09-15 08:21",
+    "status": "rejected"
+  },
+  {
+    "id": "1170fdc3-ef05-4463-b067-9a4a6d021a16",
+    "user_id": "428929361",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIXKWqpAkmnVQmF2uwZIRPd6Q7gkQMmAAKSEGsbUOFJUdJF1y4q-X_OAQADAgADeQADPQQ",
+    "created_at": "2026-09-15 08:31",
+    "status": "approved"
+  },
+  {
+    "id": "604785a0-d92a-41fe-97b8-d2bfa39fd9cd",
+    "user_id": "107378872",
+    "amount": 166000,
+    "file_id": "AgACAgQAAxkBAAIXQWqpeLfS0PQUVTdU2kbg5eu83vrmAAIpEGsbQYtRUVTmho81BaZRAQADAgADeQADPQQ",
+    "created_at": "2026-09-15 16:56",
+    "status": "approved"
+  },
+  {
+    "id": "594bcec6-3649-4f55-9643-d855c4da25ff",
+    "user_id": "101302975",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIXXWqpkpd8OQ87RRziZOnNKx0Y0zrcAAK2EGsbeyxJUaprNSNiYOIdAQADAgADeQADPQQ",
+    "created_at": "2026-09-15 18:46",
+    "status": "approved"
+  },
+  {
+    "id": "e300c85e-3bbc-4698-bc89-8e24c8ad9467",
+    "user_id": "5570922279",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIYnWqy38OXY444jiTToqvCfH8F2tvmAAI5EGsbqCeYUf89SmhIGMWLAQADAgADeQADPQQ",
+    "created_at": "2026-09-22 20:06",
+    "status": "approved"
+  },
+  {
+    "id": "482fb0ee-d442-4a9d-be36-6359cb71283d",
+    "user_id": "107378872",
+    "amount": 73000,
+    "file_id": "AgACAgQAAxkBAAIYs2qz_z4se_2GVj5K2E-JwwRXc9QKAAK1D2sbjdygURwWNiF4x6hLAQADAgADeQADPQQ",
+    "created_at": "2026-09-23 16:33",
+    "status": "approved"
+  },
+  {
+    "id": "5bc51135-cbd4-4e99-991d-07f711dd9fed",
+    "user_id": "51628189",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIY0Wq1RYA0M64kYS6bsJuCTyBLnmSOAAKWD2sbCJ2pUYxWw132j6_DAQADAgADdwADPQQ",
+    "created_at": "2026-09-24 15:45",
+    "status": "approved"
+  },
+  {
+    "id": "0dfe2656-4d00-4803-9c92-4d828fbc6b67",
+    "user_id": "1658617370",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIY6mq1bOSkSkOo0ZAZyh2rnZPIu_IQAAJuEGsbJNiwUT3X1_EMSg12AQADAgADeQADPQQ",
+    "created_at": "2026-09-24 18:35",
+    "status": "approved"
+  },
+  {
+    "id": "30d64d55-c6f8-4fef-8968-237fb2747e62",
+    "user_id": "5693990051",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIZOGq2uVeGA_SPCRLFa6FRa3gyhiFpAALbEGsbcSq4UUa2FZD0xIHgAQADAgADeQADPQQ",
+    "created_at": "2026-09-25 18:11",
+    "status": "approved"
+  },
+  {
+    "id": "b25a6874-6e0f-45ff-aeda-4248af4d4a89",
+    "user_id": "428929361",
+    "amount": 100000,
+    "file_id": "AgACAgQAAxkBAAIZX2q6Hfxrw-aRX5Wa9M6SV4CpzZgbAAIiEGsby7zQUcya3wE3CILjAQADAgADeQADPQQ",
+    "created_at": "2026-09-28 07:57",
+    "status": "approved"
+  },
+  {
+    "id": "784e2d8c-909c-4862-9b20-7d58410c5c1b",
+    "user_id": "107378872",
+    "amount": 150000,
+    "file_id": "AgACAgQAAxkBAAIZrmq6rHwFOEHBeYniI3T6s03EJD_fAAJHEGsbC7TRUWnJUjEAAa3dvAEAAwIAA3kAAz0E",
+    "created_at": "2026-09-28 18:05",
+    "status": "approved"
+  },
+  {
+    "id": "fa4da9a2-92e3-4c71-9cf1-8231e98da475",
+    "user_id": "76762181",
+    "amount": 1750000,
+    "file_id": "AgACAgQAAxkBAAIZwmq7oI7XvgrItx5TRrJA1KQzElRqAAIiE2sbzhjYUfrYdAu-PRAFAQADAgADdwADPQQ",
+    "created_at": "2026-09-29 11:27",
+    "status": "rejected"
+  },
+  {
+    "id": "00740a45-8792-4092-8831-6b80deedf4c0",
+    "user_id": "1089287846",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIZ3Wq729RlzLvNjEi4IIKn8wa5gZaSAAJuEGsbwsjYUVCVeq55ASgQAQADAgADdwADPQQ",
+    "created_at": "2026-09-29 15:40",
+    "status": "approved"
+  },
+  {
+    "id": "5229cc71-27a0-41c3-a60e-e4eb58354ac0",
+    "user_id": "101302975",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIZ-Gq8Fapw4EDTCcqYjoeE86_NAbXAAAI6EWsbpN_gUX2rdOCSIPeEAQADAgADeQADPQQ",
+    "created_at": "2026-09-29 19:46",
+    "status": "approved"
+  },
+  {
+    "id": "deb4e37a-b515-4acc-bb59-b2bb83126f2b",
+    "user_id": "608828032",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIaimrBeIQKownSZZ7MKTcCUvlRqDPYAAInD2sbAAHjEVLgkgqlq2xXsAEAAwIAA3cAAz0E",
+    "created_at": "2026-10-03 21:50",
+    "status": "approved"
+  },
+  {
+    "id": "09906761-f9de-4b13-aada-afeb6cf511b1",
+    "user_id": "6922623602",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIa7GrD7VpmbUu2eCLdHk-avb-TbyOXAALxEGsbrcAgUhh3Zpu3BO5OAQADAgADdwADPQQ",
+    "created_at": "2026-10-05 18:32",
+    "status": "rejected"
+  },
+  {
+    "id": "920c06f2-a859-447e-a79e-c9e4530403e0",
+    "user_id": "107378872",
+    "amount": 80000,
+    "file_id": "AgACAgQAAxkBAAIcl2rLqeXZrge9475e9zG32yAV1BraAAI9EGsbkE9hUso7SIX5AAGrpwEAAwIAA3kAAz0E",
+    "created_at": "2026-10-11 15:23",
+    "status": "rejected"
+  },
+  {
+    "id": "9aa038f3-f562-462f-b5c4-0c9f60d457e2",
+    "user_id": "8357529225",
+    "amount": 560000,
+    "file_id": "AgACAgQAAxkBAAIcxGrL99fMUsKBBKp2A-zPJGyMJcZtAAI4Emsbp2VgUgms40cXZfAUAQADAgADeAADPQQ",
+    "created_at": "2026-10-11 20:55",
+    "status": "approved"
+  },
+  {
+    "id": "8835c873-3290-464b-9608-8f334989c1fa",
+    "user_id": "8357529225",
+    "amount": 135000,
+    "file_id": "AgACAgQAAxkBAAIc3WrMrL3qexJ8OweRLAS64dIL5w4UAALED2sbp2VoUkAPf1jiuyZXAQADAgADdwADPQQ",
+    "created_at": "2026-10-12 09:47",
+    "status": "approved"
+  },
+  {
+    "id": "1e122b2f-4d59-4785-84d9-b53a45c88b0f",
+    "user_id": "8357529225",
+    "amount": 182312341234,
+    "file_id": "AgACAgQAAxkBAAIc5mrNS5jGVQufN-vjcTnWzdcPdyx5AAIqEWsbdWloUnij709efTNaAQADAgADeQADPQQ",
+    "created_at": "2026-10-12 21:05",
+    "status": "rejected"
+  },
+  {
+    "id": "4dd16a8a-b12a-4771-ab4c-e5f9224769aa",
+    "user_id": "8357529225",
+    "amount": 233123,
+    "file_id": "AgACAgQAAxkBAAIc-2rNS8B1m6d0xRhqnl1YPllLfSOIAAIrEWsbdWloUqxY3k3Lnx26AQADAgADeAADPQQ",
+    "created_at": "2026-10-12 21:06",
+    "status": "rejected"
+  },
+  {
+    "id": "f846c5c5-592c-40f1-95bb-da4b76ad5bb9",
+    "user_id": "8357529225",
+    "amount": 200000,
+    "file_id": "AgACAgQAAxkBAAIdBWrNS88s13DOCk-_Z9aZJWnr9jJjAAIsEWsbdWloUtGKorBHYGpOAQADAgADeAADPQQ",
+    "created_at": "2026-10-12 21:06",
+    "status": "rejected"
+  },
+  {
+    "id": "c549e92f-66e8-4581-8884-79614e2863ba",
+    "user_id": "8357529225",
+    "amount": 1,
+    "file_id": "AgACAgQAAxkBAAIdEGrNTAzz3wgkufOPvjnf-kPUixa6AAItEWsbdWloUsle55P4Fq80AQADAgADeAADPQQ",
+    "created_at": "2026-10-12 21:07",
+    "status": "approved"
+  },
+  {
+    "id": "d7d11775-5346-484f-bb98-8dd7dcaba39c",
+    "user_id": "1189265282",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIdSGrOVf-Nar0FmIb9gPe8EZGQKRXvAALvD2sbf_V4Uorbz835oPjWAQADAgADeQADPQQ",
+    "created_at": "2026-10-13 16:02",
+    "status": "approved"
+  },
+  {
+    "id": "52c6132c-9b82-4608-a19b-249a7da725d9",
+    "user_id": "608828032",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIddmrSI1yr0dtLx8ksl3W06gLzR8RVAAI3EGsbM_-RUr7xChjmFA3aAQADAgADdwADPQQ",
+    "created_at": "2026-10-16 13:15",
+    "status": "approved"
+  },
+  {
+    "id": "4edf96f0-dd5a-46d4-b693-e3dde61891a4",
+    "user_id": "6922623602",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIdj2rSNXy-V5cqdQn-KtKmrtxmqrgaAAKlEWsbiWCRUo9doSWhfH4xAQADAgADdwADPQQ",
+    "created_at": "2026-10-16 14:32",
+    "status": "approved"
+  },
+  {
+    "id": "07ba8c90-93d7-49f8-9be3-09f0c55fea85",
+    "user_id": "101302975",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIdtWrSiQzWtyAv0W1VBPVGw7dYttviAALEF2sbnQaQUgVA1uazUAe_AQADAgADeQADPQQ",
+    "created_at": "2026-10-16 20:29",
+    "status": "approved"
+  },
+  {
+    "id": "3168feaa-9fa9-4675-8cee-2db17f7e93f9",
+    "user_id": "5570922279",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAId5mrUengzRl4efKqeCYRpneFH9NA4AALzEGsbGUGhUkP29UDDt-bWAQADAgADeQADPQQ",
+    "created_at": "2026-10-18 07:51",
+    "status": "approved"
+  },
+  {
+    "id": "4d94f9da-1e58-4442-b7ba-adb1642162f6",
+    "user_id": "1658617370",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIeCmrY5L5_QAABOYOTZsTsfQiD1tMy4wACjw9rG2WnyFL15tpIQjQNZwEAAwIAA3kAAz0E",
+    "created_at": "2026-10-21 16:14",
+    "status": "approved"
+  },
+  {
+    "id": "c51e45c0-2ade-4a19-b3af-23bf30370a3a",
+    "user_id": "1189265282",
+    "amount": 122500,
+    "file_id": "AgACAgQAAxkBAAIeQmrZ8nQm-UXkVpE1HqVUvcXBUbXLAALVDmsb7e7RUkFmO1vnrrFfAQADAgADeQADPQQ",
+    "created_at": "2026-10-22 11:24",
+    "status": "approved"
+  },
+  {
+    "id": "5c152b03-6f35-42fc-8e79-b02658f40b26",
+    "user_id": "107378872",
+    "amount": 150000,
+    "file_id": "AgACAgQAAxkBAAIeYWrbzuZ-RRLdPkAn8DT4XxB1IDhDAAJoGmsboU_hUsDgZpIEYtojAQADAgADeQADPQQ",
+    "created_at": "2026-10-23 21:17",
+    "status": "approved"
+  },
+  {
+    "id": "74612dfc-4f50-4b1d-bce2-160b4225fab7",
+    "user_id": "1089287846",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIecWrcZg9gXOtOAlhZyQ2m0SQlUKRtAALrEGsbLNjhUks6wrSlUxmlAQADAgADdwADPQQ",
+    "created_at": "2026-10-24 08:02",
+    "status": "approved"
+  },
+  {
+    "id": "ac50ed48-921c-4483-b3ce-bc776789ccf4",
+    "user_id": "107378872",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIeiWrdw1orMqe59wYAATpi1_XnZ4HDCQAC6g9rG86z6VIxvy3SPNCbDwEAAwIAA3kAAz0E",
+    "created_at": "2026-10-25 08:52",
+    "status": "approved"
+  },
+  {
+    "id": "6d264a44-4135-4d82-b258-44839de3cc55",
+    "user_id": "1089287846",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIemmrd1NXpxaEc-vOiM6vR2MEjuyTFAAIvEWsbkszoUjEQn4DlMO5LAQADAgADdwADPQQ",
+    "created_at": "2026-10-25 10:07",
+    "status": "approved"
+  },
+  {
+    "id": "7eb911a7-24e1-4747-a3af-38501ecf6ce6",
+    "user_id": "1089287846",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIe02rgjW1wUslop1v9v-5DrW7zxaybAALGDmsbLoQBU1stsz2iI2OPAQADAgADdwADPQQ",
+    "created_at": "2026-10-27 11:39",
+    "status": "approved"
+  },
+  {
+    "id": "eaead279-ad2f-4772-975a-ecc9168896aa",
+    "user_id": "428929361",
+    "amount": 100000,
+    "file_id": "AgACAgQAAxkBAAIe5Wrg49wNtC0JQo7GyvU0mkkHpaFlAAIEEmsbPFYJU7IU_XodxYR3AQADAgADeQADPQQ",
+    "created_at": "2026-10-27 17:48",
+    "status": "approved"
+  },
+  {
+    "id": "2edd59d7-6a6d-4da0-8be6-88d3ac496929",
+    "user_id": "76762181",
+    "amount": 90000,
+    "file_id": "AgACAgQAAxkBAAIe_2rjbmomz59Me-eMri8O1QABZuPLUAAC8hBrGzFhIVOJSljW-5d1AQEAAwIAA3cAAz0E",
+    "created_at": "2026-10-29 16:07",
+    "status": "approved"
+  },
+  {
+    "id": "c96fde17-e398-4571-ade1-4b7aae643310",
+    "user_id": "1658617370",
+    "amount": 175000,
+    "file_id": "AgACAgQAAxkBAAIfRWrm9uR5YX5aynOw9IpXGpV5J5OrAAMPaxu_lDlTRB3gyC5OLmcBAAMCAAN5AAM9BA",
+    "created_at": "2026-11-01 08:24",
+    "status": "approved"
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "55912c837c4b4722",
+    "username": "Mmdreza",
+    "password_hash": "scrypt:32768:8:1$HldF4nwn3XwBJNxm$a87acc0fde5992529897676c570790aadbef190c3c6f5e76c8a96108bb10525cd8eab97f4db238422bf011d870beaf7599cf28ae75a75a5e28178fedcafd7eb1",
+    "permissions": [
+      "pending"
+    ],
+    "active": true,
+    "created_at": "2026-09-04 09:34:47",
+    "created_by": "مالک (ادمین اصلی)"
+  }
+]

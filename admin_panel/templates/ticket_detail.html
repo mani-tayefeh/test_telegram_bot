@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}گفتگوی تیکت #{{ ticket_id[:8] }} | ZeroTrace{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="مسیر صفحه">
+    <a href="{{ url_for('dashboard') }}">
+        <i data-lucide="layout-dashboard" style="width:14px;height:14px;"></i>
+        داشبورد
+    </a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{{ url_for('tickets_page') }}">
+        <i data-lucide="life-buoy" style="width:14px;height:14px;"></i>
+        تیکت‌ها
+    </a>
+    <span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-current" dir="ltr">#{{ ticket_id[:8] }}</span>
+</nav>
+{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('tickets_page') }}">
+    <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+    بازگشت به فهرست تیکت‌ها
+</a>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="message-square" style="width:28px;height:28px;color:var(--accent);"></i>
+            {{ ticket.subject }}
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">
+            کاربر: <a href="{{ url_for('member_detail', user_id=ticket.user_id) }}" style="color:var(--accent); text-decoration:underline;" dir="ltr">{{ ticket.user_id }}</a> |
+            شناسه کامل: <span dir="ltr" style="font-family:monospace;">{{ ticket_id }}</span>
+        </p>
+    </div>
+    <div>
+        {% if ticket.status == 'open' %}
+        <span class="status-pill status-active" style="padding:8px 16px;">
+            <span style="width:6px; height:6px; border-radius:50%; background:var(--green); animation:ztRadar 2s infinite;"></span>
+            تیکت باز است
+        </span>
+        {% else %}
+        <span class="status-pill status-expired" style="padding:8px 16px;">
+            بسته شده
+        </span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Conversation Thread -->
+<div class="action-card" style="padding:24px; margin-bottom:28px; max-width:850px;">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+        {% for m in ticket.messages %}
+        {% set is_admin = (m.from != 'user') %}
+        <div style="display:flex; flex-direction:column; align-items:{% if is_admin %}flex-start{% else %}flex-end{% endif %};">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:12px; color:var(--text-dim);">
+                {% if is_admin %}
+                <span style="display:inline-flex; align-items:center; gap:4px; color:var(--accent); font-weight:700;">
+                    <i data-lucide="shield" style="width:13px;height:13px;"></i>
+                    تیم پشتیبانی ZeroTrace
+                </span>
+                {% else %}
+                <span style="display:inline-flex; align-items:center; gap:4px; font-weight:700; color:#fff;">
+                    <i data-lucide="user" style="width:13px;height:13px;"></i>
+                    کاربر ({{ ticket.user_id }})
+                </span>
+                {% endif %}
+                <span dir="ltr" style="color:var(--text-muted); font-size:11px;">• {{ m.at }}</span>
+            </div>
+
+            <div style="max-width:85%; padding:14px 18px; border-radius:16px; line-height:1.6; font-size:14px;
+                {% if is_admin %}
+                background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.06));
+                border: 1px solid var(--border-accent);
+                color: #ffffff;
+                border-top-right-radius: 4px;
+                {% else %}
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid var(--border);
+                color: var(--text);
+                border-top-left-radius: 4px;
+                {% endif %}">
+                {{ m.text }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Reply and Action Forms -->
+{% if ticket.status == 'open' %}
+<div class="action-grid" style="max-width:850px;">
+    <!-- Reply Form -->
+    <form class="action-card" method="POST" action="{{ url_for('ticket_reply', ticket_id=ticket_id) }}">
+        <div class="action-title">
+            <i data-lucide="reply" style="width:18px;height:18px;color:var(--accent);"></i>
+            ارسال پاسخ مستقیم به کاربر
+        </div>
+        <p class="action-desc">پاسخ شما بلافاصله در ربات تلگرام برای کاربر ارسال می‌شود.</p>
+        <textarea name="text" rows="4" placeholder="متن پاسخ خود را به کاربر بنویسید..." required style="margin-bottom:14px;"></textarea>
+        <button type="submit" class="btn btn-primary">
+            <i data-lucide="send" style="width:15px;height:15px;"></i>
+            ارسال پاسخ به کاربر
+        </button>
+    </form>
+
+    <!-- Close Ticket Form -->
+    <form class="action-card" method="POST" action="{{ url_for('ticket_close', ticket_id=ticket_id) }}"
+          data-confirm="آیا مطمئن هستید که می‌خواهید این تیکت را ببندید؟ به کاربر پیام بسته شدن تیکت ارسال خواهد شد."
+          data-confirm-danger="true">
+        <div class="action-title">
+            <i data-lucide="check-circle" style="width:18px;height:18px;color:var(--red);"></i>
+            پایان گفتگو و بستن تیکت
+        </div>
+        <p class="action-desc">در صورتی که مشکل کاربر برطرف شده است، تیکت را ببندید.</p>
+        <button type="submit" class="btn btn-danger" style="margin-top:auto;">
+            <i data-lucide="x-circle" style="width:15px;height:15px;"></i>
+            بستن این تیکت
+        </button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

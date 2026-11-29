@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}مدیریت دیتا و بک‌آپ | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="database" style="width:28px;height:28px;color:var(--accent);"></i>
+            استخراج، درون‌ریزی و پشتیبان‌گیری داده‌ها
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">پشتیبان‌گیری کامل از اطلاعات کاربران، لاگ‌ها و فایل‌های سیستمی — هم‌اکنون {{ users_count }} عضو ثبت شده است</p>
+    </div>
+</div>
+
+<div class="action-grid">
+    <!-- Export User Data -->
+    <div class="action-card">
+        <div class="action-title" style="color:var(--accent);">
+            <i data-lucide="download" style="width:20px;height:20px;"></i>
+            استخراج دیتای اعضا
+        </div>
+        <p class="action-desc">
+            دریافت فایل شامل اطلاعات کامل تمامی کاربران (موجودی، کانفیگ‌های فعال، کد تخفیف و...).
+        </p>
+        <a href="{{ url_for('export_data') }}" class="btn btn-primary" style="width:100%; margin-top:auto;">
+            <i data-lucide="file-down" style="width:16px;height:16px;"></i>
+            دانلود فایل دیتای اعضا
+        </a>
+    </div>
+
+    <!-- Export Entire Data Folder Zip -->
+    <div class="action-card">
+        <div class="action-title" style="color:var(--blue);">
+            <i data-lucide="archive" style="width:20px;height:20px;"></i>
+            دانلود کامل پوشه دیتا (Zip)
+        </div>
+        <p class="action-desc">
+            بک‌آپ جامع و فشرده از تمامی فایل‌ها: کاربران، تراکنش‌ها، لاگ‌ها، پکیج‌ها، تیکت‌ها و تاریخچه سیستم.
+        </p>
+        <a href="{{ url_for('export_all_data') }}" class="btn btn-secondary" style="width:100%; border-color:rgba(var(--blue-rgb),0.4); color:#fff; margin-top:auto;">
+            <i data-lucide="folder-archive" style="width:16px;height:16px;color:var(--blue);"></i>
+            دانلود فایل Zip کامل
+        </a>
+    </div>
+
+    <!-- Import Data -->
+    <form class="action-card" method="POST" action="{{ url_for('import_data') }}" enctype="multipart/form-data"
+          data-confirm="قبل از افزودن، یک نسخه پشتیبان خودکار ایجاد می‌شود. آیا از افزودن این فایل به پایگاه داده اطمینان دارید؟">
+        <div class="action-title" style="color:var(--orange);">
+            <i data-lucide="upload-cloud" style="width:20px;height:20px;"></i>
+            افزودن دیتا (درون‌ریزی)
+        </div>
+        <p class="action-desc">
+            انتخاب فایل دیتای قدیمی (<code dir="ltr">user_data.txt</code> یا json) جهت ادغام با دیتابیس فعلی.
+        </p>
+        <div class="custom-file-upload" id="fileDropzone" onclick="document.getElementById('dataFileInput').click()">
+            <input type="file" name="data_file" id="dataFileInput" accept=".txt,.json" required style="display:none;" onchange="handleFileSelected(this)">
+            <div class="custom-file-icon">
+                <i data-lucide="file-up" style="width:24px;height:24px;"></i>
+            </div>
+            <div class="custom-file-title" id="fileUploadTitle">برای انتخاب فایل دیتابیس کلیک کنید</div>
+            <div class="custom-file-subtitle">یا فایل <code dir="ltr" style="color:var(--accent);">user_data.txt</code> یا <code dir="ltr" style="color:var(--accent);">json</code> را اینجا رها کنید</div>
+            <div id="fileSelectedBadge" class="custom-file-selected" style="display:none;"></div>
+        </div>
+        <button type="submit" class="btn btn-secondary" style="width:100%; border-color:rgba(var(--orange-rgb),0.4); color:var(--orange);">
+            <i data-lucide="upload" style="width:16px;height:16px;"></i>
+            شروع ادغام و افزودن دیتا
+        </button>
+    </form>
+
+    <!-- Auto Cleanup -->
+    <form class="action-card" method="POST" action="{{ url_for('auto_cleanup') }}"
+          data-confirm="آیا از پاکسازی کاربران بدون سرویس و بدون موجودی و تیکت‌های بسته مطمئن هستید؟"
+          data-confirm-danger="true">
+        <div class="action-title" style="color:var(--red);">
+            <i data-lucide="sparkles" style="width:20px;height:20px;"></i>
+            پاکسازی خودکار داده‌های راکد
+        </div>
+        <p class="action-desc">
+            حذف کاربران فاقد موجودی و بدون هیچ سرویس فعال، و همچنین بایگانی تیکت‌های بسته‌شده.
+        </p>
+        <button type="submit" class="btn btn-danger" style="width:100%; margin-top:auto;">
+            <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+            اجرای پاکسازی هوشمند
+        </button>
+    </form>
+</div>
+
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:36px 0 16px;">
+    <h2 class="section-title" style="margin:0;">
+        <i data-lucide="history" style="width:20px;height:20px;color:var(--accent);"></i>
+        نسخه‌های پشتیبان ذخیره‌شده روی سرور
+    </h2>
+    {% if backups %}
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:4px 10px; border-radius:8px;">
+        {{ backups|length }} فایل
+    </span>
+    {% endif %}
+</div>
+
+{% if backups %}
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>نام و زمان فایل بک‌آپ</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in backups %}
+            <tr>
+                <td dir="ltr">
+                    <span style="font-family:monospace; font-weight:600; color:var(--text-dim); display:inline-flex; align-items:center; gap:8px;">
+                        <i data-lucide="file-check" style="width:15px;height:15px;color:var(--green);"></i>
+                        {{ b }}
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="action-card" style="text-align:center; padding:36px 20px; color:var(--text-dim);">
+    <i data-lucide="archive" style="width:36px;height:36px;color:var(--text-muted);margin:0 auto 10px;display:block;"></i>
+    هنوز نسخه پشتیبانی در پوشه سرور ساخته نشده است.
+</div>
+{% endif %}
+
+<script>
+    function handleFileSelected(input) {
+        var badge = document.getElementById('fileSelectedBadge');
+        var title = document.getElementById('fileUploadTitle');
+        if (input.files && input.files[0]) {
+            var fileName = input.files[0].name;
+            var fileSize = (input.files[0].size / 1024).toFixed(1) + ' KB';
+            badge.style.display = 'inline-flex';
+            badge.textContent = fileName + ' (' + fileSize + ') ✓';
+            title.textContent = 'فایل آماده ادغام است:';
+        }
+    }
+
+    var dropzone = document.getElementById('fileDropzone');
+    var fileInput = document.getElementById('dataFileInput');
+    if (dropzone && fileInput) {
+        ['dragenter', 'dragover'].forEach(function (eventName) {
+            dropzone.addEventListener(eventName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(function (eventName) {
+            dropzone.addEventListener(eventName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('dragover');
+            });
+        });
+        dropzone.addEventListener('drop', function (e) {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelected(fileInput);
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,40 +1,154 @@
 {% extends "base.html" %}
-{% block title %}اعضا | پنل ادمین ZeroTrace{% endblock %}
+{% block title %}مدیریت اعضا | پنل ادمین ZeroTrace{% endblock %}
 {% block content %}
-<h1 class="page-title">اعضا</h1>
-<p class="page-sub">جستجو بر اساس آیدی عددی کاربر</p>
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="users" style="width:28px;height:28px;color:var(--accent);"></i>
+            مدیریت کاربران و اعضا
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">جستجوی پیشرفته، مشاهده موجودی کیف‌پول، کانفیگ‌های فعال و تراکنش‌ها</p>
+    </div>
+    {% if total_count is defined %}
+    <div style="display:flex; align-items:center; gap:8px; background:rgba(255, 255, 255, 0.05); border:1px solid var(--border); padding:7px 16px; border-radius:999px;">
+        <span style="font-size:13px; color:var(--text-dim);">کل کاربران: <strong style="color:#fff;">{{ "{:,}".format(total_count) }}</strong></span>
+    </div>
+    {% endif %}
+</div>
 
-<form class="search-bar" method="GET">
-    <input type="text" name="q" placeholder="آیدی عددی کاربر را وارد کنید..." value="{{ query }}">
-    <button type="submit">جستجو</button>
+<!-- Advanced Search & Filter Bar -->
+<form class="search-bar search-filter-grid" method="GET">
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">آیدی عددی کاربر</label>
+        <input type="text" name="q" placeholder="مثلاً 123456789" value="{{ query }}" dir="ltr">
+    </div>
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">عضویت از تاریخ</label>
+        <input type="date" name="date_from" value="{{ date_from }}">
+    </div>
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">عضویت تا تاریخ</label>
+        <input type="date" name="date_to" value="{{ date_to }}">
+    </div>
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">وضعیت سرویس</label>
+        <select name="service_status">
+            <option value="" {% if not service_status %}selected{% endif %}>همه وضعیت‌ها</option>
+            <option value="active" {% if service_status == 'active' %}selected{% endif %}>حداقل یک سرویس فعال</option>
+            <option value="expired" {% if service_status == 'expired' %}selected{% endif %}>فقط سرویس منقضی‌شده</option>
+            <option value="none" {% if service_status == 'none' %}selected{% endif %}>بدون هیچ سرویس</option>
+        </select>
+    </div>
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">حداقل واریزی (تومان)</label>
+        <input type="number" name="min_deposit" placeholder="از مبلغ" value="{{ min_deposit }}">
+    </div>
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">حداکثر واریزی (تومان)</label>
+        <input type="number" name="max_deposit" placeholder="تا مبلغ" value="{{ max_deposit }}">
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">
+            <i data-lucide="filter" style="width:16px;height:16px;"></i>
+            اعمال فیلتر
+        </button>
+        <a class="btn btn-secondary" href="{{ url_for('members_list') }}" title="پاک کردن فیلترها">
+            <i data-lucide="rotate-ccw" style="width:16px;height:16px;"></i>
+        </a>
+    </div>
 </form>
 
+<!-- Members Table -->
 <div class="table-wrap">
     <table>
         <thead>
             <tr>
-                <th>آیدی عددی</th>
-                <th>موجودی (تومان)</th>
-                <th>سرویس‌های فعال</th>
-                <th></th>
+                <th>آیدی عددی تلگرام</th>
+                <th>تاریخ ثبت‌نام</th>
+                <th>موجودی کیف پول</th>
+                <th>مجموع واریزی</th>
+                <th>تعداد سرویس</th>
+                <th>وضعیت سرویس‌ها</th>
+                <th>عملیات</th>
             </tr>
         </thead>
         <tbody>
             {% for m in members %}
             <tr>
-                <td dir="ltr">{{ m.id }}</td>
-                <td>{{ "{:,}".format(m.balance) }}</td>
-                <td>{{ m.services_count }} عدد</td>
-                <td><a class="btn btn-small" href="{{ url_for('member_detail', user_id=m.id) }}">مدیریت</a></td>
+                <td dir="ltr">
+                    <span style="font-family:monospace; font-weight:700; color:#fff;">{{ m.id }}</span>
+                    {% if m.is_banned %}
+                    <span class="status-pill status-banned" style="margin-right:6px; font-size:11px;">
+                        <i data-lucide="ban" style="width:12px;height:12px;"></i>
+                        مسدود
+                    </span>
+                    {% endif %}
+                </td>
+                <td dir="ltr" style="color:var(--text-dim); font-size:12.5px;">{{ m.joined_text }}</td>
+                <td><strong style="color:var(--accent);">{{ "{:,}".format(m.balance) }}</strong> <span style="font-size:11px; color:var(--text-dim);">تومان</span></td>
+                <td><strong>{{ "{:,}".format(m.total_deposited) }}</strong> <span style="font-size:11px; color:var(--text-dim);">تومان</span></td>
+                <td>
+                    <span style="background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:6px; font-weight:600;">
+                        {{ m.services_count }} عدد
+                    </span>
+                </td>
+                <td>
+                    {% if m.service_status == 'active' %}
+                    <span class="status-pill status-active">
+                        <i data-lucide="check" style="width:12px;height:12px;"></i>
+                        دارای سرویس فعال
+                    </span>
+                    {% elif m.service_status == 'expired' %}
+                    <span class="status-pill status-expired">
+                        <i data-lucide="clock" style="width:12px;height:12px;"></i>
+                        منقضی‌شده
+                    </span>
+                    {% else %}
+                    <span style="color:var(--text-muted); font-size:12px;">—</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a class="btn btn-secondary btn-small" href="{{ url_for('member_detail', user_id=m.id) }}">
+                        <i data-lucide="settings" style="width:14px;height:14px;"></i>
+                        مدیریت
+                    </a>
+                </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="4" class="empty-row">
-                    {% if query %}هیچ کاربری با این آیدی یافت نشد.{% else %}هنوز کاربری ثبت نشده است.{% endif %}
+                <td colspan="7" class="empty-row">
+                    <div style="padding:30px 10px;">
+                        <i data-lucide="search-x" style="width:40px;height:40px;color:var(--text-muted);margin:0 auto 12px;display:block;"></i>
+                        {% if query or date_from or date_to or service_status or min_deposit or max_deposit %}
+                            کاربری با فیلترهای انتخابی شما یافت نشد.
+                        {% else %}
+                            هنوز کاربری در سامانه ثبت نشده است.
+                        {% endif %}
+                    </div>
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
+
+{% if total_pages and total_pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a class="btn btn-secondary btn-small" href="{{ url_for('members_list', page=page-1, q=query, date_from=date_from, date_to=date_to, service_status=service_status, min_deposit=min_deposit, max_deposit=max_deposit) }}">
+        <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+        صفحه قبل
+    </a>
+    {% endif %}
+    <span style="font-size:13px; color:var(--text-dim); background:rgba(255,255,255,0.04); padding:6px 14px; border-radius:8px;">
+        صفحه {{ page }} از {{ total_pages }} (مجموع {{ total_count }} کاربر)
+    </span>
+    {% if page < total_pages %}
+    <a class="btn btn-secondary btn-small" href="{{ url_for('members_list', page=page+1, q=query, date_from=date_from, date_to=date_to, service_status=service_status, min_deposit=min_deposit, max_deposit=max_deposit) }}">
+        صفحه بعد
+        <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+    </a>
+    {% endif %}
+</div>
+{% endif %}
 {% endblock %}

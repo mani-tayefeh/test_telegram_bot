@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}کدهای تخفیف | پنل ادمین ZeroTrace{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+    <div>
+        <h1 class="page-title">
+            <i data-lucide="ticket-percent" style="width:28px;height:28px;color:var(--accent);"></i>
+            مدیریت کدهای تخفیف
+        </h1>
+        <p class="page-sub" style="margin-bottom:0;">ساخت کد تخفیف درصدی با مدت اعتبار مشخص — اعمال لحظه‌ای در ربات تلگرام</p>
+    </div>
+</div>
+
+<div class="action-grid" style="grid-template-columns: 1fr; max-width: 650px;">
+    <form class="action-card" method="POST" action="{{ url_for('create_discount') }}">
+        <div class="action-title">
+            <i data-lucide="sparkles" style="width:18px;height:18px;color:var(--accent);"></i>
+            ساخت کد تخفیف جدید
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">عنوان کد تخفیف (انگلیسی)</label>
+            <input type="text" name="code" placeholder="مثلاً DISCOUNT50 یا SUMMER" maxlength="30" required dir="ltr" style="font-family:monospace; font-weight:700;">
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">درصد تخفیف (۱ تا ۹۹)</label>
+            <input type="number" name="percent" placeholder="درصد تخفیف (مثلاً 20)" min="1" max="99" required>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:6px;">مدت اعتبار کد</label>
+            <div class="duration-row">
+                <input type="number" name="duration_value" placeholder="مقدار" min="1" required>
+                <select name="duration_unit" required>
+                    <option value="minutes">دقیقه</option>
+                    <option value="hours">ساعت</option>
+                    <option value="days" selected>روز</option>
+                </select>
+            </div>
+        </div>
+
+        <p class="action-desc">
+            به عنوان مثال: ۲۰ درصد به مدت ۳ روز. پس از انقضا یا حذف کد، قیمت بسته‌ها در ربات به صورت خودکار به حالت عادی بازمی‌گردد.
+        </p>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="plus" style="width:16px;height:16px;"></i>
+            ایجاد و فعال‌سازی کد تخفیف
+        </button>
+    </form>
+</div>
+
+<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:36px 0 16px;">
+    <h2 class="section-title" style="margin:0;">
+        <i data-lucide="tag" style="width:20px;height:20px;color:var(--accent);"></i>
+        فهرست کدهای تخفیف ثبت‌شده
+    </h2>
+    {% if discounts %}
+    <span style="font-size:12px; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:4px 10px; border-radius:8px;">
+        {{ discounts|length }} کد
+    </span>
+    {% endif %}
+</div>
+
+{% if discounts %}
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>کد تخفیف</th>
+                <th>درصد</th>
+                <th>اعتبار اولیه</th>
+                <th>زمان پایان</th>
+                <th>وضعیت</th>
+                <th>حذف</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in discounts %}
+            <tr>
+                <td dir="ltr">
+                    <span style="font-family:monospace; font-size:14px; font-weight:800; color:#fff; background:rgba(var(--accent-rgb),0.12); padding:4px 10px; border-radius:8px; border:1px solid rgba(var(--accent-rgb),0.25);">
+                        {{ d.code }}
+                    </span>
+                </td>
+                <td>
+                    <span style="color:var(--accent); font-weight:800; font-size:15px;">{{ d.percent }}٪</span>
+                </td>
+                <td>{{ d.duration_text }}</td>
+                <td dir="ltr" style="font-size:12.5px;">
+                    {{ d.expires_at }}
+                    {% if d.is_active %}
+                    <br><span style="color:var(--text-dim); font-size:11px;">({{ d.remaining_text }} مانده)</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if d.is_active %}
+                    <span class="status-pill status-active">
+                        <i data-lucide="check-circle" style="width:12px;height:12px;"></i>
+                        فعال
+                    </span>
+                    {% else %}
+                    <span class="status-pill status-expired">
+                        <i data-lucide="clock" style="width:12px;height:12px;"></i>
+                        منقضی‌شده
+                    </span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="POST" action="{{ url_for('delete_discount', code=d.code) }}"
+                          data-confirm="آیا از حذف کد «{{ d.code }}» اطمینان دارید؟ به کاربرانی که از این کد استفاده می‌کردند اطلاع داده خواهد شد."
+                          data-confirm-danger="true">
+                        <button type="submit" class="btn btn-small btn-danger" title="حذف این کد">
+                            <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="action-card" style="text-align:center; padding:36px 20px; color:var(--text-dim);">
+    <i data-lucide="ticket" style="width:36px;height:36px;color:var(--text-muted);margin:0 auto 10px;display:block;"></i>
+    هنوز هیچ کد تخفیفی ساخته نشده است.
+</div>
+{% endif %}
+{% endblock %}
